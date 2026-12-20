@@ -62,6 +62,7 @@ details .btn{margin-top:8px}
 .plist .num{width:26px;text-align:right;color:var(--muted);font-size:13px;font-weight:600}
 .plist input{margin:0;padding:8px 10px;border-color:transparent;background:var(--cream)}
 .x{border:0;background:none;color:var(--muted);font-size:18px;width:36px;height:36px;border-radius:50%;cursor:pointer}
+.btn.wait{opacity:.5;filter:saturate(.4)}
 .fcl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;font:inherit;font-size:14px;color:var(--on);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px 12px;margin:-4px 0 12px;cursor:pointer;text-align:left}.fcl span{margin-left:auto;opacity:.75;font-size:13px}
 .fct{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.fct td{padding:7px 4px;border-bottom:1px solid var(--line)}.fct td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.fct tr.on td{font-weight:700}
 .linkb{font:inherit;font-size:13px;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:0 2px}
@@ -716,6 +717,8 @@ function renderPrint(){const el=document.getElementById('print');if(!ui.print||u
  <div class="pages">${pages.map(p=>`<div class="page">${p}</div>`).join('')}</div>`;
  el.classList.add('show');}
 function setTheme(v){S.theme=v;render();}
+// Safari färbt Statusleiste/Adressleiste nach theme-color bzw. dem Seitenhintergrund – beides an das Design anpassen
+function themeChrome(){const mod=S.theme==='modern',c=mod?'#0b0d12':'#16603d';const m=document.querySelector('meta[name=theme-color]');if(m&&m.content!==c)m.content=c;document.documentElement.style.backgroundColor=mod?'#0b0d12':'#0b3322';}
 function setBonus(v){if(S.rounds.length)return;S.settings.bonus=v;render();}
 function extraRound(){S.settings.rounds=S.rounds.length+1;render();}
 function resetSt(tid){findT(tid).st={};render();}
@@ -747,11 +750,12 @@ function rules(){const s=S.settings,W1=isPts()?'Hälfte':'Spiel';
  <div class="row"><button class="btn sm" onclick="closeModal()">Alles klar</button></div></div>`);}
 function beamerHelp(){modal(`<h3>📽 Beamer-Ansicht</h3>
 <a class="btn big" style="text-decoration:none;text-align:center;margin:4px 0 12px" href="${beamerLink()}" target="_blank" rel="noopener" onclick="closeModal()">📽 Beamer-Fenster öffnen</a>
-<p style="font-size:14px;line-height:1.5">Das neue Fenster auf den Beamer ziehen und mit <b>F11</b> auf Vollbild schalten. Es <b>aktualisiert sich automatisch</b> (alle 1–2 Sekunden), solange es im selben Browser läuft – auch die Auslosung läuft dort mit.</p>
+${touchDev()?`<p style="font-size:14px;line-height:1.5"><b>Am Handy oder Tablet:</b> Gerät per Kabel oder AirPlay (Bildschirmsynchronisierung) mit dem Beamer verbinden und unten „Hier anzeigen“ tippen. Zurück mit dem kleinen Knopf oben rechts.${PF&&TID?' Noch einfacher mit Laptop am Beamer: dort den <b>Zuschauer-Link</b> öffnen (Menü → Helfer & Zuschauer).':''}</p>`:''}<p style="font-size:14px;line-height:1.5">${touchDev()?'<b>Am Laptop/PC:</b> ':''}Das neue Fenster auf den Beamer ziehen und mit <b>F11</b> auf Vollbild schalten. Es <b>aktualisiert sich automatisch</b> (alle 1–2 Sekunden), solange es im selben Browser läuft – auch die Auslosung läuft dort mit.</p>
 <p style="font-size:14px;line-height:1.5"><b>Falls sich kein Fenster öffnet:</b> Diesen Link kopieren und im selben Browser in einem neuen Fenster öffnen.</p>
 <div class="linkbox" id="blink">${beamerLink()}</div>
-<p style="font-size:14px;line-height:1.5"><b>Nur ein Bildschirm:</b> „Hier anzeigen“ schaltet dieses Fenster in die Beamer-Ansicht. Zurück mit dem kleinen Knopf oben rechts oder mit Esc.</p>
+<p style="font-size:14px;line-height:1.5"><b>Nur ein Bildschirm:</b> „Hier anzeigen“ schaltet dieses Fenster in die Beamer-Ansicht. Zurück mit dem kleinen Knopf oben rechts${touchDev()?'':' oder mit Esc'}.</p>
 <div class="row" style="flex-wrap:wrap"><button class="btn ghost sm" onclick="closeModal()">Schließen</button><button class="btn ghost sm" onclick="copyText(document.getElementById('blink'))">Link kopieren</button><button class="btn ghost sm" onclick="closeModal();enterBeamer()">Hier anzeigen</button></div>`);}
+const touchDev=()=>matchMedia('(pointer:coarse)').matches;
 function beamerLink(){return(location.protocol==='file:'||onServer()||PF?location.href.split('#')[0]:ART_URL)+'#beamer';}
 function enterBeamer(){location.hash='beamer';}
 function exitBeamer(){try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}location.hash='';}
@@ -782,8 +786,8 @@ function vSetup(){const n=S.players.length,pts=isPts();return`<div class="setup-
  <div class="preview">${preview()}</div>
 </section>${cashCard()}</div><div>
 <section class="card"><h2>Spieler <span class="badge">${n}</span></h2>
- <form class="row" onsubmit="event.preventDefault();addPlayers(this.n.value);setTimeout(()=>{const i=document.querySelector('form input[name=n]');i&&i.focus()},0)"><input name="n" placeholder="Name eingeben + Enter" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">+</button></form>
- <details><summary>Mehrere Namen auf einmal einfügen</summary><textarea id="bulk" rows="5" placeholder="Ein Name pro Zeile (oder mit Komma getrennt)"></textarea><button class="btn sm" onclick="addPlayers(document.getElementById('bulk').value)">Hinzufügen</button></details>
+ <form class="row" onsubmit="event.preventDefault();addPlayers(this.n.value);setTimeout(()=>{const i=document.querySelector('form input[name=n]');i&&i.focus()},0)"><input name="n" placeholder="Name eingeben + Enter" autocorrect="off" autocapitalize="words" spellcheck="false" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit">+</button></form>
+ <details><summary>Mehrere Namen auf einmal einfügen</summary><textarea id="bulk" rows="5" autocorrect="off" autocapitalize="words" spellcheck="false" placeholder="Ein Name pro Zeile (oder mit Komma getrennt)"></textarea><button class="btn sm" onclick="addPlayers(document.getElementById('bulk').value)">Hinzufügen</button></details>
  <ul class="plist">${S.players.map((p,i)=>`<li><span class="num">${i+1}</span><input value="${esc(p.name)}" onchange="renameP('${p.id}',this.value)">${paidBtn(p)}<button class="x" onclick="delP('${p.id}')" aria-label="entfernen">✕</button></li>`).join('')}</ul>
 </section>
 <button class="btn big" ${n<3?'disabled':''} onclick="startDraw()">🎲 Auslosung starten</button>
@@ -808,13 +812,13 @@ const dice3=()=>`<span class="shake">🎲</span> <span class="shake" style="anim
 function roundFooter(r){if(r.ko)return koFooter(r);if(multi(r))return vFooter(r);const ok=roundReady(r),fin=r.type==='finale';let label;
  if(fin)label='🏆 Turnier abschließen';else{const n=qualified(r).length,s=S.settings;label=r.type==='vor'&&s.end&&s.endF==='ko'?`🏆 Endrunde setzen (${n})`:(r.type==='vor'&&!s.end)||n<=s.finalSize?`🏆 Finale starten (${n})`:`🎲 Endrunde auslosen (${n})`;}
  const open=r.tables.filter(t=>!tableReady(r,t)).length;
- return`<div class="foot">${ok?'':`<p class="hint c">Noch ${open} Tisch${open>1?'e':''} offen – Tisch antippen zum Eintragen</p>`}<button class="btn big ${fin?'gold':''}" onclick="nextRound()">${label}</button></div>`;}
+ return`<div class="foot">${ok?'':`<p class="hint c">Noch ${open} Tisch${open>1?'e':''} offen – Tisch antippen zum Eintragen</p>`}<button class="btn big ${fin?'gold':''} ${ok?'':'wait'}" onclick="nextRound()">${label}</button></div>`;}
 function vFooter(r){const D=S.settings.vorDurch,last=r.dg>=D,ok=last?S.rounds.filter(multi).every(roundReady):roundReady(r),vt=ok&&last?vTies():[],open=r.tables.filter(t=>!tableReady(r,t)).length;let h='<div class="foot">';
  if(vt.length)h+=`<div class="card warnc"><h3>⚔️ Stechen nötig</h3><p>${S.settings.fin?`Gleichstand an der Grenze (Platz ${vorCut()}) der Vorrunden-Tabelle.`:'Gleichstand um die Podestplätze.'} Würfelt es aus und tippt an, wer das Stechen gewinnt:</p>${vt.map(g=>`<div class="chips">${g.map(pid=>`<button class="chip" onclick="vStechen('${pid}')">${esc(P(pid).name)}</button>`).join('')}</div>`).join('')}</div>`;
  if(!ok)h+=`<p class="hint c">Noch ${open} Tisch${open>1?'e':''} offen – Tisch antippen zum Eintragen</p>`;
  const s=S.settings;let label;if(!last)label=`🎲 Spielrunde ${r.dg+1} von ${D} auslosen`;else if(!s.fin)label='🏆 Turnier abschließen';else{const n=vorCut();label=s.end?(s.endF==='ko'?`🏆 Endrunde setzen (${n} Spieler)`:n<=s.finalSize?`🏆 Finale starten (${n})`:`🎲 Endrunde auslosen (${n} Spieler)`):`🏆 Finale starten (${n} Spieler)`;}
  if(S.rounds.filter(multi).some(x=>x!==r&&!roundReady(x)))h+=`<p class="hint c">⚠ In früheren Spielrunden fehlen noch Ergebnisse – Reiter oben antippen.</p>`;
- h+=`<button class="btn big" ${vt.length?'disabled':''} onclick="nextRound()">${label}</button>`;
+ h+=`<button class="btn big ${last&&!ok?'wait':''}" ${vt.length?'disabled':''} onclick="nextRound()">${label}</button>`;
  h+=`<p class="hint c" style="margin-top:8px">${!s.fin?`Nach ${D>1?D+' Spielrunden':'der Vorrunde'} gewinnt, wer in der Tabelle vorne liegt (📊 Rangliste).`:ok&&last&&!vt.length?'Weiter: '+vorQualified().map(id=>esc(P(id).name)).join(', '):`Nach ${D>1?D+' Spielrunden':'der Vorrunde'} kommen die besten ${s.vorAdv}${s.tieExpand?' (bei Gleichstand mehr)':''} ${s.end?'in die Endrunde':'ins Finale'} (📊 Rangliste).`}</p>`;
  return h+'</div>';}
 function gFooter(r){const last=lastG(),ok=last?S.rounds.every(roundReady):roundReady(r),gt=ok&&last?gTies():[],open=r.tables.filter(t=>!tableReady(r,t)).length;let h='<div class="foot">';
@@ -986,7 +990,7 @@ function syncFromStore(){const raw=readStore();if(!raw||raw===lastRaw)return;con
  render();}
 
 function render(){if(PF&&pfHubOn()){pfRenderHub();return;}save();if(ui.tab==='rang'&&(!S.rounds.length||S.phase==='done'))ui.tab='main';
- document.body.classList.toggle('beamer',ui.beamer);document.body.classList.toggle('modern',S.theme==='modern');
+ document.body.classList.toggle('beamer',ui.beamer);document.body.classList.toggle('modern',S.theme==='modern');themeChrome();
  const a=document.getElementById('app');
  if(ui.beamer){a.innerHTML=vBeamer();requestAnimationFrame(fitBeamer);return;}
  document.getElementById('tname').textContent=S.name;document.getElementById('hlogo').innerHTML=LOGO('lgh');
@@ -1021,7 +1025,7 @@ function latePlayer(name){name=String(name||'').trim();if(!name)return;if(S.play
 function togOut(id){const p=S.players.find(x=>x.id===id);if(!p)return;p.out=!p.out;if(p.out&&act().length<3){p.out=false;toast('Mindestens 3 Spieler müssen aktiv bleiben');}else toast(p.name+(p.out?' abgemeldet':' wieder dabei'));render();}
 function vPlayers(){const ges=!!cur()&&multi(cur())&&cur().dg<S.settings.vorDurch&&(isPts()||isDro()),play=S.phase!=='setup',ci=cashInfo();
  return`<div class="rhead"><div><small>Turnier</small><h2>Spieler verwalten</h2></div><button class="btn sm ghost onfelt" onclick="setTab('menu')">← Menü</button></div>
- ${play?`<div class="card"><h3>➕ Nachmelden</h3>${ges?`<form class="row" style="margin-top:8px" onsubmit="event.preventDefault();latePlayer(this.n.value);this.n.value=''"><input name="n" placeholder="Name" autocomplete="off"><button class="btn" type="submit">+</button></form><p class="hint">Wird ab der nächsten Runde mit ausgelost und startet mit 0 Punkten.</p>`:`<p class="hint">Nachmelden geht nur während einer Vorrunde mit mehreren Spielrunden und bei Punkte-Wertung (5/3/0 oder Platzierung) – sonst wäre es unfair.</p>`}</div>`:''}
+ ${play?`<div class="card"><h3>➕ Nachmelden</h3>${ges?`<form class="row" style="margin-top:8px" onsubmit="event.preventDefault();latePlayer(this.n.value);this.n.value=''"><input name="n" placeholder="Name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false"><button class="btn" type="submit">+</button></form><p class="hint">Wird ab der nächsten Runde mit ausgelost und startet mit 0 Punkten.</p>`:`<p class="hint">Nachmelden geht nur während einer Vorrunde mit mehreren Spielrunden und bei Punkte-Wertung (5/3/0 oder Platzierung) – sonst wäre es unfair.</p>`}</div>`:''}
  <div class="card"><h3>👥 ${S.players.length} Spieler${play?` · ${act().length} aktiv`:''}</h3>${ci?`<p class="hint">💶 antippen = Startgeld bezahlt (${ci.paidN} von ${S.players.length})</p>`:'<p class="hint">Startgeld ist nicht eingestellt (Menü → Startgeld & Preisgeld).</p>'}
  <ul class="plist">${S.players.map((p,i)=>`<li class="${p.out?'outp':''}"><span class="num">${i+1}</span><input value="${esc(p.name)}" onchange="renameP('${p.id}',this.value)">${paidBtn(p)}${play?`<button class="btn sm ${p.out?'':'ghost'}" onclick="togOut('${p.id}')">${p.out?'Zurück':'Abmelden'}</button>`:''}</li>`).join('')}</ul>
  ${play?`<p class="hint">Abgemeldete Spieler werden bei der nächsten Auslosung nicht mehr berücksichtigt${ges?' – ihre Punkte bleiben in der Gesamtwertung stehen':' – am Tisch rückt der Nächstplatzierte nach'}. Die laufende Runde bleibt, wie sie ist.</p>`:''}</div>`;}
@@ -1427,12 +1431,12 @@ async function pfLeave(id){if(!confirm('Aus diesem Turnier austreten?'))return;t
 async function pfJoin(){const nm=(document.getElementById('pfjn')||{}).value||'';try{const id=await rpc('schock_beitreten',{p_inv:pf.join,p_name:nm.trim()||null});location.href=location.pathname+'?t='+id;}catch(e){pf.err=e.message;render();}}
 
 function pfLoginForm(){return`<form class="pff" onsubmit="event.preventDefault();pfLogin(this,false)">
- <label>E-Mail<input name="email" type="email" autocomplete="username" required value="${esc(pf.email||'')}"></label>
+ <label>E-Mail<input name="email" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required value="${esc(pf.email||'')}"></label>
  <label>Passwort<input name="pw" type="password" autocomplete="current-password" required></label>
  ${pf.err?`<p class="pferr">${esc(pf.err)}</p>`:''}
  <div class="row"><button class="btn" ${pf.busy?'disabled':''}>Anmelden</button><button type="button" class="btn ghost" ${pf.busy?'disabled':''} onclick="pfLogin(this.form,true)">Konto anlegen</button></div>
  <p class="hint">Neues Konto: E-Mail und ein Passwort mit mindestens 10 Zeichen eintragen, dann „Konto anlegen“.</p></form>`;}
-function pfRenderHub(){document.body.classList.remove('beamer');document.body.classList.toggle('modern',S.theme==='modern');
+function pfRenderHub(){document.body.classList.remove('beamer');document.body.classList.toggle('modern',S.theme==='modern');themeChrome();
  document.getElementById('tname').textContent='Schock-Turnier';document.getElementById('hlogo').innerHTML=LOGO('lgh');
  document.getElementById('tsub').textContent=pf.auth?pf.auth.email:'Turniere online ausrichten';const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
  const a=document.getElementById('app');let h='';
@@ -1440,7 +1444,7 @@ function pfRenderHub(){document.body.classList.remove('beamer');document.body.cl
   h+=`<div class="card"><h3>✉️ Einladung</h3>${ji===null?'<p class="hint">Einladung wird geprüft …</p>':!ji?'<p class="pferr">Dieser Einladungslink ist abgelaufen oder ungültig.</p>':`<p style="font-size:15px;line-height:1.5">Du wurdest als <b>${ji.rolle==='leitung'?'Turnierleitung':'Helfer'}</b> zum Turnier <b>${esc(ji.turnier)}</b> eingeladen.${ji.rolle==='helfer'?' Als Helfer trägst du Ergebnisse ein und scannst Spielzettel.':''}</p>
    ${pf.auth?`<label class="pfl">Dein Name (sehen die anderen)<input id="pfjn" maxlength="80"></label>${pf.err?`<p class="pferr">${esc(pf.err)}</p>`:''}<button class="btn" onclick="pfJoin()">Beitreten</button>`:'<p class="hint">Melde dich an oder leg ein kostenloses Konto an – danach trittst du direkt bei.</p>'+pfLoginForm()}`}</div>`;
   a.innerHTML=h;return;}
- if(!pf.auth){h+=`<div class="card"><h3>🔑 Anmelden</h3>${pfLoginForm()}</div>
+ if(!pf.auth){h+=`${pf.join?'':`<button class="btn ghost onfelt" style="width:100%;margin:0 0 12px" onclick="pf.local=true;render()">Ohne Konto loslegen →</button>`}<div class="card"><h3>🔑 Anmelden</h3>${pfLoginForm()}</div>
   <div class="card"><h3>Ohne Konto</h3><p class="hint">Alles läuft nur auf diesem Gerät, ohne Helfer, Zuschauer-Link und Zettel-Scannen.</p><button class="btn ghost" onclick="pf.local=true;render()">Ohne Konto weiter</button></div>`;a.innerHTML=h;return;}
  const loc=parse(localStorage.getItem('schock-turnier-v1'));
  h+=`<div class="rhead"><div><small>${esc(pf.auth.email)}</small><h2>Meine Turniere</h2></div></div>`;
