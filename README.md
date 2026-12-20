@@ -10,6 +10,6 @@ Zuschauer-Link ohne Konto. Ohne Konto läuft alles auf einem Gerät.
 
 - `src/schock.html` – die App (dieselbe Datei läuft auch offline und als Claude-Artefakt)
 - `node build.js` – baut `index.html` mit der Server-Adresse (gemeinsamer Supabase-Server mit HandwerkerPilot/StagePilot)
-- `server/schock.sql` – Tabellen und Funktionen (Präfix `schock_`), `server/schock_selftest.sql` – Prüfung der Zugriffsregeln
+- `server/schock.sql` – Tabellen und Funktionen (Präfix `schock_`), `server/schock_2_sync.sql` – Speichern mit Versionsprüfung, `server/schock_selftest.sql` – Prüfung der Zugriffsregeln
 - `server/schock-scan/index.ts` – Edge Function zum Auslesen fotografierter Spielzettel
 - Einrichtung: siehe `LIESMICH.md`

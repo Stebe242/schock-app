@@ -363,10 +363,11 @@ body.modern .sdt select,body.modern .pick{background:#1b1e2b;color:var(--ink)}bo
 .sh-h svg{height:11mm;width:auto}
 .sh-t{font-family:var(--head);font-weight:700;font-size:14pt;text-transform:uppercase;line-height:1.1}
 .sh-s{font-size:8.5pt;color:#555}
+.sh-qr{margin-left:auto;width:18mm;height:18mm;flex:none;margin-top:-1mm;margin-bottom:-1mm}.sh-qr svg{width:100%;height:100%;display:block}.sh-qr+.sh-no{margin-left:3mm}
 .sh-no{margin-left:auto;font-family:var(--head);font-weight:700;font-size:22pt;border:2px solid #111;border-radius:2mm;padding:0 3mm;white-space:nowrap}
 .sh-g{flex:1;width:100%;border-collapse:collapse;table-layout:fixed}
 .sh-g th,.sh-g td{border:1px solid #444}
-.sh-g thead th{font-size:10.5pt;padding:1.5mm 1mm;background:#ececec;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sh-g thead th{font-size:10.5pt;padding:1.5mm 1mm;background:#ececec;overflow:hidden;white-space:normal;overflow-wrap:anywhere;hyphens:auto;line-height:1.1}
 .sh-g thead th:first-child,.sh-g tbody th,.sh-g tfoot th{width:15mm}
 .sh-g tbody th{font-size:9pt;color:#555;font-weight:600}
 .sh-g .bz{background:#fff6dc;border-left:1px dashed #999}
@@ -691,8 +692,11 @@ function gStechen(pid){S.gst=S.gst||{};const rk=gRank(),me=rk.find(x=>x.pid===pi
 function openPrint(){ui.print=true;ui.printPlan=ui.printPlan!==false;renderPrint();}
 function closePrint(){ui.print=false;renderPrint();}
 function doPrint(){try{window.print();}catch(e){toast('Drucken ist hier gesperrt – bitte die Offline-Datei nutzen');}}
+// Online-Turnier: QR-Code führt direkt zu diesem Tisch (Handy-Kamera → App öffnet den Tisch zum Eintragen; beim Fotografieren erkennt die App den Tisch)
+const tableUrl=t=>location.origin+location.pathname+'?t='+TID+'&tisch='+t.id;
+function sheetQR(t,bl){return bl||!PF||!TID?'':`<div class="sh-qr">${QR.svg(tableUrl(t),'QR-Code: Tisch öffnen')}</div>`;}
 function sheetHTML(r,t,ri,hp,bl){if(t.ko)return koSheetHTML(r,t,ri,hp,bl);const pts=isPts(),G=t.games.length,mx=tmax(t),n=t.players.length;
- const head=`<div class="sh-h">${LOGO('p',1)}<div><div class="sh-t">${esc(S.name)}</div><div class="sh-s">${bl?'Runde: ______________':esc(roundName(ri))} · ${modeName()}</div></div><div class="sh-no">${bl?'Tisch ____':r.type==='finale'?'Finaltisch':'Tisch '+t.no}</div></div>`;
+ const head=`<div class="sh-h">${LOGO('p',1)}<div><div class="sh-t">${esc(S.name)}</div><div class="sh-s">${bl?'Runde: ______________':esc(roundName(ri))} · ${modeName()}</div></div>${sheetQR(t,bl)}<div class="sh-no">${bl?'Tisch ____':r.type==='finale'?'Finaltisch':'Tisch '+t.no}</div></div>`;
  const bon=schockOn();
  const cg=`<colgroup><col style="width:15mm">${t.players.map(()=>bon?'<col><col style="width:12mm">':'<col>').join('')}</colgroup>`;
  const cols=t.players.map(pid=>`<th${bl?' class="wn"':''}>${bl?'':esc(P(pid).name)}</th>${bon?'<th class="bz bh">⚡</th>':''}`).join('')+'</tr>';
@@ -715,9 +719,9 @@ function renderPrint(){const el=document.getElementById('print');if(!ui.print||u
  if(ui.printPlan)pages.push(planHTML(r,ri));
  if(hp){for(let i=0;i<r.tables.length;i+=2){const a=sheetHTML(r,r.tables[i],ri,1),b=r.tables[i+1]?sheetHTML(r,r.tables[i+1],ri,1):'';pages.push(a+(b?'<div class="cut"></div>'+b:''));}}
  else r.tables.forEach(t=>pages.push(sheetHTML(r,t,ri,0)));
- const off=location.protocol==='file:';
+ const off=!(window.claude&&typeof window.claude.use==='function');
  el.innerHTML=`<div class="ptb"><div class="th"><h3>🖨 Spielzettel · ${esc(roundName(ri))}</h3><span class="badge">${pages.length} Seite${pages.length>1?'n':''} A4</span></div>
- <p class="hint">${r.tables.length} Zettel mit allen Namen${hp?', zwei pro Blatt zum Durchschneiden':''}. ${off?'':'<b>Hinweis:</b> In der Online-Version bei Claude ist Drucken gesperrt – zum Drucken die Offline-Datei öffnen.'}</p>
+ <p class="hint">${r.tables.length} Zettel mit allen Namen${hp?', zwei pro Blatt zum Durchschneiden':''}.${PF&&TID?' Jeder Zettel hat einen <b>QR-Code</b>: mit der Handy-Kamera scannen, dann öffnet sich direkt der Tisch zum Eintragen. Beim Zettel-Scannen erkennt die App den Tisch daran von selbst.':''} ${off?'':'<b>Hinweis:</b> In der Online-Version bei Claude ist Drucken gesperrt – zum Drucken die Offline-Datei öffnen.'}</p>
  <label><input type="checkbox" ${ui.printPlan?'checked':''} onchange="ui.printPlan=this.checked;renderPrint()"> Tischplan zum Aushängen als erste Seite</label>
  <div class="row"><button class="btn" onclick="doPrint()">🖨 Drucken</button><button class="btn ghost" onclick="closePrint()">Schließen</button></div></div>
  <div class="pages">${pages.map(p=>`<div class="page">${p}</div>`).join('')}</div>`;
@@ -1017,7 +1021,11 @@ setInterval(()=>{document.querySelectorAll('.tmr').forEach(el=>{const h=timerHTM
 
 /* ---------- Urkunden & Ergebnisliste ---------- */
 function openFinalPrint(){ui.print='final';if(ui.printCert==null)ui.printCert='3';renderPrint();}
-function finalData(){return finalOrder().map((pid,i)=>{const T=totals(pid);const v=isPts()?`${T.p} Punkte · ${T.w} Siege`:isDro()?`${T.p} Punkte`:`${T.l} verl. Spiele · ${T.h} verl. Hälften`;return{pid,pl:i+1,v};});}
+// Wie weit kam jemand? Bei K.-o.-Runden zählen keine Punkte – dann zuerst die erreichte Stufe, die Punkte nur als Vorrunden-Info.
+function stageTxt(pid,pl){let i=S.rounds.length-1;while(i>=0&&!S.rounds[i].tables.some(t=>t.players.includes(pid)))i--;
+ if(i<0)return'';const r=S.rounds[i];if(isFinR(r))return pl===1?'Turniersieger':'Finale';if(r.ko)return'Endrunde (K.-o.)';if(r.type==='zw')return'Endrunde';return'';}
+function finalData(){const ko=S.rounds.some(r=>r.ko);return finalOrder().map((pid,i)=>{const T=totals(pid);const base=isPts()?`${T.p} Punkte · ${T.w} Siege`:isDro()?`${T.p} Punkte`:`${T.l} verl. Spiele · ${T.h} verl. Hälften`;
+ const st=S.settings.fin?stageTxt(pid,i+1):'';const v=st?(ko?`${st} · Vorrunde ${base}`:`${st} · ${base}`):base;return{pid,pl:i+1,v};});}
 const today=()=>new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 function certHTML(d,ci){const col=['#a87a12','#6b7280','#9a4f1c'][d.pl-1]||'#111';const amt=ci&&ci.amts[d.pl-1];
  return`<div class="cert"><div class="cf"><div class="ci">${LOGO('c',1)}</div><div class="cu">Urkunde</div><div class="ct">${esc(S.name)}</div><div class="cp" style="color:${col}">${d.pl}. Platz</div><div class="cn">${esc(P(d.pid).name)}</div><div class="cd">${esc(d.v)} · ${modeName()}</div>${amt?`<div class="cm">Preisgeld: ${amt} €</div>`:''}
@@ -1025,7 +1033,7 @@ function certHTML(d,ci){const col=['#a87a12','#6b7280','#9a4f1c'][d.pl-1]||'#111
 function listPages(rows){const per=40,pages=[];for(let i=0;i<rows.length;i+=per){pages.push(`<div class="plan"><div class="sh-h">${LOGO('rl',1)}<div><div class="sh-t">Ergebnisliste</div><div class="sh-s">${esc(S.name)} · ${modeName()} · ${today()}</div></div>${rows.length>per?`<div class="sh-no" style="font-size:12pt">Seite ${i/per+1}</div>`:''}</div>
  <table class="rl"><tr><th>Platz</th><th>Name</th><th>Ergebnis</th></tr>${rows.slice(i,i+per).map(d=>`<tr class="${d.pl<=3?'top':''}"><td>${d.pl}.</td><td>${esc(P(d.pid).name)}</td><td>${esc(d.v)}</td></tr>`).join('')}</table></div>`);}return pages;}
 function renderFinalPrint(el){const rows=finalData(),ci=cashInfo();const nC=ui.printCert==='all'?rows.length:+ui.printCert||0;const pages=[];if(ui.printList!==false)pages.push(...listPages(rows));rows.slice(0,nC).forEach(d=>pages.push(certHTML(d,ci)));
- const off=location.protocol==='file:';
+ const off=!(window.claude&&typeof window.claude.use==='function');
  el.innerHTML=`<div class="ptb"><div class="th"><h3>🖨 Urkunden & Ergebnisliste</h3><span class="badge">${pages.length} Seite${pages.length!==1?'n':''} A4</span></div>${off?'':'<p class="hint"><b>Hinweis:</b> In der Online-Version bei Claude ist Drucken gesperrt – zum Drucken die Offline-Datei öffnen.</p>'}
  <label><input type="checkbox" ${ui.printList!==false?'checked':''} onchange="ui.printList=this.checked;renderPrint()"> Ergebnisliste mit allen Plätzen</label>
  <div class="lbl">Urkunden</div><div class="chips">${[['0','keine'],['3','Top 3'],['10','Top 10'],['all','alle']].map(([k,l])=>`<button class="chip ${String(ui.printCert)===k?'on':''}" onclick="ui.printCert='${k}';renderPrint()">${l}</button>`).join('')}</div>
@@ -1105,14 +1113,27 @@ function phoneHelp(){if(PF&&TID){pfShare();return;}if(SRV.info){const url=locati
  :`<p style="font-size:14px;line-height:1.5">Handy-Verbindung und Zettel-Scannen gehen nur in der <b>Online-Version</b> (über dein Claude-Konto, mit Internet). Die Offline-Datei läuft ohne Internet nur auf diesem einen Gerät.</p><div class="linkbox" id="plink">${ART_URL}</div><div class="row"><button class="btn ghost sm" onclick="copyText(document.getElementById('plink'))">Link kopieren</button><button class="btn sm" onclick="closeModal()">OK</button></div>`}`);}
 
 /* ---------- Zettel scannen ---------- */
-function scanPick(){const r=S.rounds[viewIdx()];modal(`<h3>📷 Welchen Zettel scannst du?</h3><p class="hint">${esc(shortRN(viewIdx()))}</p><div class="chips" style="margin-top:10px">${r.tables.map(t=>`<button class="chip ${tableReady(r,t)?'won':''}" onclick="closeModal();scanStart('${t.id}')">${isFinR(r)?'Finaltisch':'Tisch '+t.no}</button>`).join('')}</div><p class="hint">Zettel flach hinlegen, gutes Licht, von oben fotografieren – die ganze Tabelle muss drauf sein. Andere Runde? Oben den Reiter wählen.</p><div class="row"><button class="btn ghost sm" onclick="closeModal()">Abbrechen</button></div>`);}
+function scanPick(){const r=S.rounds[viewIdx()];modal(`<h3>📷 Welchen Zettel scannst du?</h3>${PF&&TID?`<button class="btn" style="width:100%;margin:6px 0 4px" onclick="closeModal();scanAuto()">📷 Fotos aufnehmen – Tisch automatisch</button><p class="hint">Ein Foto pro Zettel, auch mehrere auf einmal. Die App erkennt den Tisch am QR-Code (nur auf Zetteln, die hier gedruckt wurden). Oder Tisch selbst wählen:</p>`:''}<p class="hint">${esc(shortRN(viewIdx()))}</p><div class="chips" style="margin-top:10px">${r.tables.map(t=>`<button class="chip ${tableReady(r,t)?'won':''}" onclick="closeModal();scanStart('${t.id}')">${isFinR(r)?'Finaltisch':'Tisch '+t.no}</button>`).join('')}</div><p class="hint">Zettel flach hinlegen, gutes Licht, von oben fotografieren – die ganze Tabelle muss drauf sein. Andere Runde? Oben den Reiter wählen.</p><div class="row"><button class="btn ghost sm" onclick="closeModal()">Abbrechen</button></div>`);}
+function scanAuto(){ui.scanQ=[];let inp=document.getElementById('scanmulti');if(!inp){inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.id='scanmulti';inp.style.display='none';
+ inp.onchange=()=>{const fs=[...(inp.files||[])];inp.value='';if(fs.length){ui.scanQ=fs;scanNext();}};document.body.appendChild(inp);}inp.click();}
+async function scanNext(){const f=ui.scanQ&&ui.scanQ.shift();if(!f)return;const rest=ui.scanQ.length;
+ modal(`<h3>📷 Tisch wird erkannt …</h3><div class="spin"></div>`);const id=await qrTable(f),t=id&&findT(id);
+ if(t){ui.scanT=t.id;scanFile(f);return;}
+ const r=S.rounds[viewIdx()];ui.scanF=f;
+ modal(`<h3>📷 Kein QR-Code erkannt</h3><p class="hint">Welcher Tisch ist auf dem Foto?${rest?` Danach ${rest===1?'kommt noch 1 Zettel':'kommen noch '+rest+' Zettel'}.`:''}</p><div class="chips" style="margin-top:10px">${r.tables.map(x=>`<button class="chip ${tableReady(r,x)?'won':''}" onclick="closeModal();ui.scanT='${x.id}';scanFile(ui.scanF)">${isFinR(r)?'Finaltisch':'Tisch '+x.no}</button>`).join('')}</div><div class="row"><button class="btn ghost sm" onclick="ui.scanQ=[];closeModal()">Abbrechen</button>${rest?'<button class="btn ghost sm" onclick="closeModal();scanNext()">Überspringen</button>':''}</div>`);}
+const qrTid=s=>{try{const u=new URL(s);return u.searchParams.get('t')===TID?u.searchParams.get('tisch'):null;}catch(e){return null;}};
+let jsqrP=null;const loadJsQR=()=>jsqrP||(jsqrP=new Promise((ok,no)=>{if(window.jsQR)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=ok;s.onerror=()=>{jsqrP=null;no();};document.head.appendChild(s);}));
+async function qrTable(file){try{const bmp=await createImageBitmap(file);
+ if('BarcodeDetector' in window){try{for(const x of await new BarcodeDetector({formats:['qr_code']}).detect(bmp)){const id=qrTid(x.rawValue);if(id)return id;}}catch(e){}}
+ await loadJsQR();for(const px of [2000,3000,1200]){const sc=Math.min(1,px/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+  const x=c.getContext('2d');x.drawImage(bmp,0,0,c.width,c.height);const q=window.jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);const id=q&&qrTid(q.data);if(id)return id;}}catch(e){}return null;}
 function scanStart(tid){ui.scanT=tid;let inp=document.getElementById('scanin');if(!inp){inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.id='scanin';inp.style.display='none';inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.value='';if(f)scanFile(f);};document.body.appendChild(inp);}inp.click();}
 async function shrink(file){try{const bmp=await createImageBitmap(file);const sc=Math.min(1,1900/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.88));}catch(e){return file;}}
 async function scanFile(file){const t=findT(ui.scanT);if(!t||!ui.sample)return;const ctl=new AbortController();ui.scanCtl=ctl;
  modal(`<h3>📷 Zettel wird gelesen …</h3><p class="hint">${esc(tLabel(t))} · Die Handschrift wird gelesen. Das dauert meist 10–40 Sekunden.</p><div class="spin"></div><div class="row"><button class="btn ghost sm" onclick="ui.scanCtl&&ui.scanCtl.abort();closeModal()">Abbrechen</button></div>`);
  try{const img=await shrink(file);const res=await askSheet(t,img,ctl.signal);if(ctl.signal.aborted)return;ui.sd=draftFromScan(t,res);scanReview();}
  catch(e){if(ctl.signal.aborted)return;const c=e&&e.code;const msg=c==='not_granted'?'Scannen ist hier nicht freigegeben.':c==='rate_limited'?'Gerade zu viele Anfragen – bitte kurz warten und nochmal versuchen.':'Der Zettel konnte nicht gelesen werden. Mit besserem Licht und gerade von oben nochmal versuchen.';
-  modal(`<h3>📷 Hat nicht geklappt</h3><p>${msg}</p><div class="row"><button class="btn ghost sm" onclick="closeModal()">Schließen</button><button class="btn sm" onclick="closeModal();scanStart('${t.id}')">Nochmal</button></div>`);}}
+  modal(`<h3>📷 Hat nicht geklappt</h3><p>${msg}</p><div class="row" style="flex-wrap:wrap"><button class="btn ghost sm" onclick="ui.scanQ=[];closeModal()">Schließen</button><button class="btn sm" onclick="closeModal();scanStart('${t.id}')">Nochmal</button>${ui.scanQ&&ui.scanQ.length?'<button class="btn ghost sm" onclick="closeModal();scanNext()">Nächster Zettel</button>':''}</div>`);}}
 function sheetPrompt(t){const pts=isPts(),dro=isDro(),n=t.players.length,mx=tmax(t),names=t.players.map(pid=>P(pid).name),bon=schockOn();
  const cell=pts?`Jede Zelle enthält Punkte (eine Zahl). In jeder ausgefüllten Zeile werden die Punkte ${Array.from({length:n},(_,k)=>mx-k).join(', ')} vergeben – jeder Wert genau einmal.`
   :dro?'Jede Zelle enthält Punkte: 0 (Verlierer), 3 (hat den Endkampf mitgespielt) oder 5. Pro Zeile genau eine 0 und höchstens eine 3.'
@@ -1222,7 +1243,7 @@ function sdApply(){const sd=ui.sd;if(!sd)return;const t=findT(sd.tid);if(!t)retu
   outs.forEach((pid,k)=>{const ot=r.tables.find(x=>x.players.includes(pid)),m=miss[k];ot.players[ot.players.indexOf(pid)]=m;t.players[t.players.indexOf(m)]=pid;});}
  const ok=sd.rows.map(row=>({nr:row.nr,g:sdRowGame(t,sd,row).game})).filter(x=>x.g);
  ok.forEach(x=>{while(t.games.length<x.nr)t.games.push(newGame());t.games[x.nr-1]=x.g;});t.q=null;ui.quick=null;ui.open={};
- S.last={where:tLabel(t),txt:(sd.src==='scan'?'Zettel gescannt – ':'Zettel eingetragen – ')+ok.length+' '+(ok.length===1?W():Wn())+(outs.length?' · Plätze getauscht':''),at:Date.now()};ui.sd=null;closeModal();ui.table=t.id;ui.viewRi=S.rounds.indexOf(r);render();toast(S.last.txt);}
+ S.last={where:tLabel(t),txt:(sd.src==='scan'?'Zettel gescannt – ':'Zettel eingetragen – ')+ok.length+' '+(ok.length===1?W():Wn())+(outs.length?' · Plätze getauscht':''),at:Date.now()};ui.sd=null;closeModal();ui.table=t.id;ui.viewRi=S.rounds.indexOf(r);render();toast(S.last.txt);if(ui.scanQ&&ui.scanQ.length)setTimeout(scanNext,600);}
 
 /* ---------- Blanko-Zettel ---------- */
 function openBlankPrint(){const s=S.settings;const n=Math.max(S.players.length,8);const per=Math.ceil(n/s.tableSize);const rounds=s.vorDurch||1;
@@ -1232,7 +1253,7 @@ function renderBlankPrint(el){const b=ui.bk;const ko=b.ko&&isDro();const fakeR={
  const mk=()=>({id:'_blank',no:0,players:ids,ko,games:Array.from({length:b.rows},newGame),max:b.cols,st:{},lives:{}});
  const hp=ko||b.rows<=11,sh=Array.from({length:b.n},()=>sheetHTML(fakeR,mk(),0,hp,true));const pages=[];
  if(hp)for(let i=0;i<sh.length;i+=2)pages.push(sh[i]+(sh[i+1]?'<div class="cut"></div>'+sh[i+1]:''));else sh.forEach(x=>pages.push(x));
- const off=location.protocol==='file:';const stp=(l,k,min,max)=>`<div class="num-in"><span>${l}</span><div><button onclick="bkStep('${k}',-1,${min},${max})">−</button><b>${b[k]}</b><button onclick="bkStep('${k}',1,${min},${max})">+</button></div></div>`;
+ const off=!(window.claude&&typeof window.claude.use==='function');const stp=(l,k,min,max)=>`<div class="num-in"><span>${l}</span><div><button onclick="bkStep('${k}',-1,${min},${max})">−</button><b>${b[k]}</b><button onclick="bkStep('${k}',1,${min},${max})">+</button></div></div>`;
  el.innerHTML=`<div class="ptb"><div class="th"><h3>🖨 Blanko-Zettel</h3><span class="badge">${pages.length} Seite${pages.length!==1?'n':''} A4</span></div>
  <p class="hint">Zettel ohne Namen zum Vorab-Drucken. Tischnummer, Runde und Namen schreiben die Spieler selbst drauf. Beim Scannen erkennt die App die Namen über die Auslosung – oder du tippst den Zettel ab.${off?'':' <b>Drucken geht nur in der Offline-Datei.</b>'}</p>
  ${isDro()?`<div class="seg" style="margin-top:10px"><button class="${!ko?'on':''}" onclick="ui.bk.ko=false;renderPrint()"><b>Vorrunde</b><small>Punkte 5/3/0</small></button><button class="${ko?'on':''}" onclick="ui.bk.ko=true;renderPrint()"><b>K.-o.-Runde</b><small>Leben abstreichen</small></button></div>`:''}
@@ -1269,7 +1290,7 @@ function koTable(r,t){const al=alive(t),done=al.length<=1,fin=isFinR(r);
 function koFooter(r){const ok=roundReady(r),fin=isFinR(r),open=r.tables.filter(t=>!tableReady(r,t)).length;
  return`<div class="foot">${ok?'':`<p class="hint c">Noch ${open} Tisch${open>1?'e':''} im K.-o. – Tisch antippen und Verlierer eintragen</p>`}<button class="btn big ${fin?'gold':''}" onclick="nextRound()">${fin?'🏆 Turnier abschließen':`🏆 Finalrunde starten (${r.tables.length} Tischsieger)`}</button></div>`;}
 function koSheetHTML(r,t,ri,hp,bl){const fin=isFinR(r);
- const head=`<div class="sh-h">${LOGO('p',1)}<div><div class="sh-t">${esc(S.name)}</div><div class="sh-s">${bl?'Runde: ______________':esc(roundName(ri))} · K.-o.</div></div><div class="sh-no">${bl?'Tisch ____':fin?'Finaltisch':'Tisch '+t.no}</div></div>`;
+ const head=`<div class="sh-h">${LOGO('p',1)}<div><div class="sh-t">${esc(S.name)}</div><div class="sh-s">${bl?'Runde: ______________':esc(roundName(ri))} · K.-o.</div></div>${sheetQR(t,bl)}<div class="sh-no">${bl?'Tisch ____':fin?'Finaltisch':'Tisch '+t.no}</div></div>`;
  return`<div class="sheet ${hp?'hp':''}">${head}<table class="sh-g"><colgroup><col><col style="width:46mm"><col style="width:32mm"></colgroup><thead><tr><th style="text-align:left;padding-left:2mm;width:auto">Spieler</th><th>Leben (abstreichen)</th><th>Raus als Nr.</th></tr></thead>
  <tbody>${t.players.map(pid=>`<tr><td style="text-align:left;padding-left:3mm;font-weight:700;font-size:12pt">${bl?'':esc(P(pid).name)}</td><td style="font-size:16pt;text-align:center">${bl?'☐ <span style="color:#999">☐</span>':'☐ '.repeat((t.lives||{})[pid]||1)}</td><td></td></tr>`).join('')}</tbody></table>
  <div class="sh-i"><b>K.-o.:</b> Wer ein Spiel verliert, streicht ein Leben ab – ohne Leben muss man den Tisch verlassen. Unter „Raus als Nr.“ die Reihenfolge eintragen (1 = zuerst raus). Zwei Kästchen = Extraleben. ${fin?'Wer übrig bleibt, gewinnt das Turnier.':'Wer übrig bleibt, kommt in die Finalrunde.'}</div>
@@ -1326,7 +1347,7 @@ function confetti(){const c=document.getElementById('confetti'),x=c.getContext('
 
 /* ---------- Plattform: Konten, Turniere, Helfer, Zuschauer (Supabase) ---------- */
 const PFA=KEY.split(':')[0]+':auth';
-const pf={auth:(()=>{try{return JSON.parse(localStorage.getItem(PFA)||'null');}catch(e){return null;}})(),local:false,list:null,busy:false,err:'',rolle:null,view:null,join:PF?(QS.get('join')||''):'',joinInfo:null,poll:null,srev:-1};
+const pf={auth:(()=>{try{return JSON.parse(localStorage.getItem(PFA)||'null');}catch(e){return null;}})(),local:false,list:null,busy:false,err:'',rolle:null,view:null,join:PF?(QS.get('join')||''):'',goT:PF&&TID?(QS.get('tisch')||''):'',joinInfo:null,poll:null,srev:-1};
 function pfSaveAuth(a){pf.auth=a;try{a?localStorage.setItem(PFA,JSON.stringify(a)):localStorage.removeItem(PFA);}catch(e){}}
 async function pfRaw(path,o){o=o||{};const h={apikey:PF.key,'Content-Type':'application/json'};h.Authorization='Bearer '+(o.token||PF.key);
  const r=await fetch(PF.url+path,{method:o.method||'POST',headers:h,body:o.body!==undefined?JSON.stringify(o.body):undefined,signal:o.signal,cache:'no-store'});
@@ -1351,14 +1372,14 @@ async function pfSecret(pw,email){const enc=new TextEncoder();
  const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('handwerkerpilot:'+email.trim().toLowerCase()),iterations:600000,hash:'SHA-256'},base,512));
  let s='';bits.slice(0,32).forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
-async function pfLogin(f,neu){const email=f.email.value.trim(),pw=f.pw.value;pf.err='';
+async function pfLogin(f,neu){const email=f.email.value.trim(),pw=f.pw.value;pf.err='';pf.email=email;
  if(neu&&pw.length<10){pf.err='Das Passwort braucht mindestens 10 Zeichen.';render();return;}
  pf.busy=true;render();
  try{const password=await pfSecret(pw,email);
   const r=neu?await pfRaw('/auth/v1/signup',{body:{email,password}}):await pfRaw('/auth/v1/token?grant_type=password',{body:{email,password}});
   if(!r.ok)throw new Error(pfMsg(r.j,'Anmeldung fehlgeschlagen'));
   const s=r.j.access_token?r.j:r.j.session;if(!s||!s.access_token)throw new Error('Konto angelegt – bitte jetzt anmelden.');
-  pfSession(s);pf.busy=false;if(pf.join){render();const i=document.getElementById('pfjn');if(i)i.focus();return;}await pfLoad();}
+  pfSession(s);pf.busy=false;const nx=QS.get('next');if(nx&&/^\?t=[0-9a-f-]{36}(&tisch=\w+)?$/.test(nx)){location.href=location.pathname+nx;return;}if(pf.join){render();const i=document.getElementById('pfjn');if(i)i.focus();return;}await pfLoad();}
  catch(e){pf.busy=false;pf.err=/invalid login/i.test(e.message)?'E-Mail oder Passwort stimmt nicht.':/already registered/i.test(e.message)?'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.':e.message;render();}}
 async function pfLogout(){try{await pfRaw('/auth/v1/logout',{token:pf.auth&&pf.auth.at});}catch(e){}pfSaveAuth(null);pf.list=null;location.href=location.pathname;}
 async function pfLoad(){pf.err='';try{pf.list=await rpc('schock_liste');}catch(e){if(e.code==='auth'){pf.list=null;}else pf.err=e.message;}render();}
@@ -1371,7 +1392,7 @@ async function pfLeave(id){if(!confirm('Aus diesem Turnier austreten?'))return;t
 async function pfJoin(){const nm=(document.getElementById('pfjn')||{}).value||'';try{const id=await rpc('schock_beitreten',{p_inv:pf.join,p_name:nm.trim()||null});location.href=location.pathname+'?t='+id;}catch(e){pf.err=e.message;render();}}
 
 function pfLoginForm(){return`<form class="pff" onsubmit="event.preventDefault();pfLogin(this,false)">
- <label>E-Mail<input name="email" type="email" autocomplete="username" required></label>
+ <label>E-Mail<input name="email" type="email" autocomplete="username" required value="${esc(pf.email||'')}"></label>
  <label>Passwort<input name="pw" type="password" autocomplete="current-password" required></label>
  ${pf.err?`<p class="pferr">${esc(pf.err)}</p>`:''}
  <div class="row"><button class="btn" ${pf.busy?'disabled':''}>Anmelden</button><button type="button" class="btn ghost" ${pf.busy?'disabled':''} onclick="pfLogin(this.form,true)">Konto anlegen</button></div>
@@ -1395,20 +1416,57 @@ function pfRenderHub(){document.body.classList.remove('beamer');document.body.cl
  <div class="row c"><button class="btn ghost sm onfelt" onclick="pf.local=true;render()">Ohne Konto auf diesem Gerät</button><button class="btn ghost sm onfelt" onclick="pfLogout()">Abmelden</button></div>`;
  a.innerHTML=h;}
 
-/* Abgleich eines Online-Turniers: gleiche Schnittstelle wie der Claude-Sync (cloud.doc) */
+/* Abgleich eines Online-Turniers: gleiche Schnittstelle wie der Claude-Sync (cloud.doc).
+   Jedes Gerät merkt sich den zuletzt mit dem Server abgestimmten Stand („Basis“). Gespeichert wird mit Versionsprüfung
+   (schock_set2): Ist der Server inzwischen weiter (z. B. weil ein Helfer an einem anderen Tisch eingetragen hat),
+   werden die eigenen und die fremden Änderungen zusammengeführt und erneut gespeichert – statt sich gegenseitig zu überschreiben. */
+const PFB=KEY+':base';
+pf.base=(()=>{try{const b=JSON.parse(localStorage.getItem(PFB)||'null');return b&&typeof b.s==='string'?b:null;}catch(e){return null;}})();
+function pfSetBase(rv,s){pf.base={rev:rv,s};try{localStorage.setItem(PFB,JSON.stringify(pf.base));}catch(e){}}
+const canonJ=v=>Array.isArray(v)?'['+v.map(canonJ).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+canonJ(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
+const mEq=(a,b)=>canonJ(a)===canonJ(b);
+// Drei-Wege-Zusammenführung: b = gemeinsame Basis, l = dieses Gerät, r = Server. Bei echtem Widerspruch gewinnt dieses Gerät.
+function merge3(b,l,r){if(mEq(l,b))return r;if(mEq(r,b)||mEq(l,r))return l;
+ const isO=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ if(isO(l)&&isO(r)){const bb=isO(b)?b:{},o={};new Set([...Object.keys(l),...Object.keys(r)]).forEach(k=>{const hb=k in bb;
+   if(k in l&&k in r)o[k]=merge3(bb[k],l[k],r[k]);else if(k in l){if(!(hb&&mEq(l[k],bb[k])))o[k]=l[k];}else if(!(hb&&mEq(r[k],bb[k])))o[k]=r[k];});return o;}
+ if(Array.isArray(l)&&Array.isArray(r)){const ba=Array.isArray(b)?b:[];const idA=a=>a.every(x=>x&&typeof x==='object'&&typeof x.id==='string');
+  if((l.length||r.length)&&idA(l)&&idA(r)&&idA(ba)){const bm=new Map(ba.map(x=>[x.id,x])),rm=new Map(r.map(x=>[x.id,x])),lm=new Map(l.map(x=>[x.id,x])),out=[];
+   l.forEach(x=>{if(rm.has(x.id))out.push(merge3(bm.get(x.id),x,rm.get(x.id)));else if(!bm.has(x.id)||!mEq(x,bm.get(x.id)))out.push(x);});
+   r.forEach(x=>{if(!lm.has(x.id)&&!bm.has(x.id))out.push(x);});return out;}
+  const lc=l.length!==ba.length,rc=r.length!==ba.length,n=lc||!rc?l.length:r.length,out=[];
+  for(let i=0;i<n;i++)out.push(i<l.length&&i<r.length?merge3(ba[i],l[i],r[i]):i<l.length?l[i]:r[i]);return out;}
+ return l;}
+function pfMerge(bs,ls,rs){try{return JSON.stringify(merge3(JSON.parse(bs),JSON.parse(ls),JSON.parse(rs)));}catch(e){return ls;}}
 function pfDoc(viewer){return{
- set:async d=>{let st;try{st=JSON.parse(d.s);}catch(e){return;}const v=await rpc('schock_set',{p_id:TID,p_state:st,p_dev:DEV});pf.srev=v;setRev(v);},
+ set:async()=>{for(let k=0;k<6;k++){const local=lastRaw;if(!local)return;
+   if(!pf.base){const j=await rpc('schock_get',{p_id:TID,p_rev:-1});const rs=JSON.stringify(j.state||{});pfSetBase(j.rev,rs);pf.srev=j.rev;setRev(j.rev);adoptRaw(rs);return;}
+   const res=await rpc('schock_set2',{p_id:TID,p_state:JSON.parse(local),p_dev:DEV,p_base:pf.base.rev});
+   if(!res.conflict){pfSetBase(res.rev,local);pf.srev=res.rev;setRev(res.rev);return;}
+   const rs=JSON.stringify(res.state||{}),m=pfMerge(pf.base.s,lastRaw,rs);pfSetBase(res.rev,rs);pf.srev=res.rev;setRev(res.rev);
+   if(m!==lastRaw)adoptRaw(m);if(mEq(JSON.parse(m),res.state||{}))return;}
+  throw new Error('Speichern nicht möglich – bitte neu laden');},
  onSnapshot:cb=>{const tick=async()=>{let wait=document.hidden?6000:2000;
+   if(!viewer&&cloud.pushing){pf.poll=setTimeout(tick,400);return;}
    try{const j=viewer?await rpc('schock_zuschauen',{p_token:VTOK,p_rev:pf.srev},true):await rpc('schock_get',{p_id:TID,p_rev:pf.srev});
     if(j.error){pf.err=j.error;cloud.state='err';updCloud();render();return;}
     if(!viewer&&j.rolle&&j.rolle!==pf.rolle){pf.rolle=j.rolle;pf.view=j.view_token||null;pf.viewOn=j.view_on;render();}
     if(j.same){if(cloud.state!=='on'){cloud.state='on';updCloud();}}
-    else{pf.srev=j.rev;if(!viewer){pf.view=j.view_token||null;pf.viewOn=j.view_on;}
-     cb({exists:!!j.state,data:()=>({s:JSON.stringify(j.state),rev:j.rev,by:j.by}),metadata:{fromCache:false}});}}
+    else if(!viewer&&cloud.pushing){pf.poll=setTimeout(tick,400);return;}
+    else{if(!viewer){pf.view=j.view_token||null;pf.viewOn=j.view_on;}
+     const rs=JSON.stringify(j.state||{});let m=rs;
+     if(!viewer&&j.state&&pf.base&&lastRaw&&!mEq(JSON.parse(lastRaw),JSON.parse(pf.base.s)))m=pfMerge(pf.base.s,lastRaw,rs);
+     pf.srev=j.rev;if(!viewer){pfSetBase(j.rev,rs);setRev(j.rev);}
+     cb({exists:!!j.state,data:()=>({s:m,rev:j.rev,by:'srv'}),metadata:{fromCache:false}});
+     if(!viewer&&j.state&&m!==rs&&!mEq(JSON.parse(m),j.state))schedulePush(true);
+     pfGoTable();}}
    catch(e){if(e.code==='denied'){pf.err='Kein Zugriff auf dieses Turnier.';cloud.doc=null;cloud.state='err';updCloud();pfNoAccess();return;}
     if(e.code==='auth'){cloud.doc=null;pfNoAccess(true);return;}if(cloud.state!=='slow'){cloud.state='slow';updCloud();}wait=5000;}
    pf.poll=setTimeout(tick,wait);};tick();}};}
-function pfNoAccess(login){modal(`<h3>${login?'🔑 Bitte anmelden':'🚫 Kein Zugriff'}</h3><p style="font-size:14px;line-height:1.5">${login?'Für dieses Turnier musst du angemeldet sein.':'Du gehörst nicht (mehr) zu diesem Turnier. Bitte die Turnierleitung um einen neuen Einladungslink.'}</p><div class="row"><button class="btn sm" onclick="location.href=location.pathname">Zu meinen Turnieren</button></div>`);}
+// Link vom QR-Code eines Spielzettels (?t=…&tisch=…): nach dem ersten Abgleich direkt diesen Tisch öffnen
+function pfGoTable(){if(!pf.goT)return;const t=findT(pf.goT);if(!t)return;pf.goT=null;ui.reveal=null;ui.tab='main';openT(t.id);
+ try{history.replaceState(null,'',location.pathname+'?t='+TID);}catch(e){}}
+function pfNoAccess(login){modal(`<h3>${login?'🔑 Bitte anmelden':'🚫 Kein Zugriff'}</h3><p style="font-size:14px;line-height:1.5">${login?'Für dieses Turnier musst du angemeldet sein.':'Du gehörst nicht (mehr) zu diesem Turnier. Bitte die Turnierleitung um einen neuen Einladungslink.'}</p><div class="row"><button class="btn sm" onclick="location.href=location.pathname${login?"+'?next='+encodeURIComponent(location.search)":''}">${login?'Anmelden':'Zu meinen Turnieren'}</button></div>`);}
 async function pfInit(){
  if(VTOK){cloud.doc=pfDoc(true);cloud.state='connecting';updCloud();cloud.doc.onSnapshot(onCloud);return;}
  if(pf.join){try{pf.joinInfo=await rpc('schock_einladung_info',{p_inv:pf.join},true);}catch(e){pf.joinInfo=false;}render();return;}

@@ -27,6 +27,11 @@ begin
   j := public.schock_get(t); if (j->>'rolle') <> 'helfer' or j->>'view_token' is not null then raise exception 'T10 Helfer-Rolle'; end if;
   v := public.schock_set(t, '{"name":"Testturnier","players":[{"id":"y"}]}'::jsonb, 'devB'); if v <> 3 then raise exception 'T11 Helfer schreibt'; end if;
   if not public.schock_scan_ok(t) then raise exception 'T12 Helfer scannt'; end if;
+  -- Versionsprüfung (schock_set2): veralteter Stand überschreibt nicht, sondern liefert den aktuellen zurück
+  j := public.schock_set2(t, '{"name":"Testturnier","players":[{"id":"alt"}]}'::jsonb, 'devB', 2);
+  if not coalesce((j->>'conflict')::boolean, false) or (j->>'rev')::bigint <> 3 or (j->'state'->'players'->0->>'id') <> 'y' then raise exception 'T12a Konflikt erkannt'; end if;
+  j := public.schock_set2(t, '{"name":"Testturnier","players":[{"id":"y"},{"id":"z"}]}'::jsonb, 'devB', 3);
+  if (j->>'rev')::bigint <> 4 or j ? 'conflict' then raise exception 'T12b passender Stand speichert'; end if;
   begin perform public.schock_einladen(t); raise exception 'T13 Helfer lädt ein'; exception when insufficient_privilege then null; end;
   begin perform public.schock_loeschen(t); raise exception 'T14 Helfer löscht'; exception when insufficient_privilege then null; end;
   begin perform public.schock_zuschauer(t, false); raise exception 'T15 Helfer Zuschauerlink'; exception when insufficient_privilege then null; end;

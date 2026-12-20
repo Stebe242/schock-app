@@ -7,7 +7,8 @@ Die Konten sind dieselben: Wer schon ein Pilot-Konto hat, kann sich auch hier da
 ## 1. Datenbank
 1. https://supabase.com/dashboard → Projekt öffnen → **SQL Editor** → **New query**
 2. Inhalt von `server/schock.sql` einfügen → **Run**. Erwartet: „Success. No rows returned“.
-3. Zur Kontrolle `server/schock_selftest.sql` einfügen → **Run**. Erwartet in den Meldungen: **ALLE SCHOCK-TESTS OK** (es wird nichts gespeichert).
+3. Danach ebenso `server/schock_2_sync.sql` (Speichern mit Versionsprüfung – sonst können gleichzeitige Eingaben verloren gehen).
+4. Zur Kontrolle `server/schock_selftest.sql` einfügen → **Run**. Erwartet in den Meldungen: **ALLE SCHOCK-TESTS OK** (es wird nichts gespeichert).
 
 ## 2. Zettel scannen (optional)
 1. **Edge Functions** → **Deploy a new function** → **Via Editor**, Name genau: `schock-scan`
@@ -29,7 +30,8 @@ Nach 1–2 Minuten läuft die App unter https://stebe242.github.io/schock-app/
 - iPhone: Safari → Teilen → **Zum Home-Bildschirm** → startet im Vollbild mit Würfel-Symbol. PC: F11 = Vollbild.
 
 ## Grenzen
-- Gleichzeitiges Tippen am selben Tisch auf zwei Geräten: die letzte Änderung gewinnt.
+- Gleichzeitige Eingaben auf mehreren Geräten werden zusammengeführt. Nur wenn zwei Geräte genau dasselbe Feld unterschiedlich setzen, gewinnt das zuletzt speichernde.
+- Spielzettel haben online einen QR-Code: Handy-Kamera → der Tisch öffnet sich zum Eintragen; beim Zettel-Scannen erkennt die App den Tisch daran (ein Foto pro Zettel).
 - Die Daten der Turniere sind – anders als bei den Pilot-Apps – nicht Ende-zu-Ende-verschlüsselt (Zuschauer-Link braucht lesbare Daten). Es stehen nur Spielernamen und Ergebnisse darin.
 - Passwort vergessen: zurzeit nur über das Supabase-Dashboard (Authentication → Users).
 - Höchstens 50 Turniere pro Konto, 40 Mitglieder pro Turnier.
