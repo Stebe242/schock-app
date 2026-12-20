@@ -20,6 +20,7 @@
 :root{--head:Oswald,'Arial Narrow',sans-serif;--on:#f7f0e1;--felt:#0e3b2c;--felt2:#155139;--cream:#f7f0e1;--paper:#fffaf0;--ink:#1d1a16;--muted:#7a6f5f;--red:#c3352b;--red2:#9e2820;--gold:#e2b54b;--green:#2f8a55;--line:#e4d9c3;--advbg:#dff0e3}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
+body,button,input,select,textarea,a,.chip,.card{touch-action:manipulation}
 body{font-family:Inter,system-ui,sans-serif;color:var(--ink);min-height:100vh;
  background:radial-gradient(ellipse at 50% -10%,#1d6a4a 0%,var(--felt2) 35%,var(--felt) 80%) fixed;padding-bottom:84px}
 header{display:flex;align-items:center;gap:12px;padding:16px 16px 10px;max-width:760px;margin:0 auto;color:var(--on)}
@@ -174,6 +175,7 @@ body.beamer main{max-width:none;padding:0;height:100vh;width:100vw}
 .bt .bn{font-family:var(--head);font-weight:700;font-size:4.6vh;text-transform:uppercase;letter-spacing:.1vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt .br{margin-left:auto;font-family:var(--head);font-size:4.2vh;color:var(--gold);white-space:nowrap}
 .bt .bc{font-family:var(--head);font-size:4.2vh;opacity:.7;min-width:11vh;text-align:right}
+@media (orientation:portrait){.bt{height:auto;min-height:9vh;flex-wrap:wrap;row-gap:.5vh;padding-top:5vh}.bt svg{height:min(7.5vh,11vw)}.bt .bn{font-size:min(4.6vh,6.5vw);flex:1 1 calc(100% - 16vw);min-width:0;white-space:normal;line-height:1.05}.bt .br,.bt .bc{font-size:min(4.2vh,4.4vw)}.bt .br{white-space:normal;text-align:right;max-width:60vw}}
 .bbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.6vh;padding-top:1.6vh}
 .bgrid{flex:1;min-height:0;display:grid;gap:1.4vh 1.2vw;align-content:stretch;font-size:var(--fs,20px)}
 .bcard{background:var(--paper);color:var(--ink);border-radius:.6em;padding:.45em .6em .5em;display:flex;flex-direction:column;overflow:hidden;border-top:.28em solid var(--red);box-shadow:0 .3em 1em rgba(0,0,0,.3)}
@@ -819,7 +821,7 @@ function vFooter(r){const D=S.settings.vorDurch,last=r.dg>=D,ok=last?S.rounds.fi
  const s=S.settings;let label;if(!last)label=`🎲 Spielrunde ${r.dg+1} von ${D} auslosen`;else if(!s.fin)label='🏆 Turnier abschließen';else{const n=vorCut();label=s.end?(s.endF==='ko'?`🏆 Endrunde setzen (${n} Spieler)`:n<=s.finalSize?`🏆 Finale starten (${n})`:`🎲 Endrunde auslosen (${n} Spieler)`):`🏆 Finale starten (${n} Spieler)`;}
  if(S.rounds.filter(multi).some(x=>x!==r&&!roundReady(x)))h+=`<p class="hint c">⚠ In früheren Spielrunden fehlen noch Ergebnisse – Reiter oben antippen.</p>`;
  h+=`<button class="btn big ${last&&!ok?'wait':''}" ${vt.length?'disabled':''} onclick="nextRound()">${label}</button>`;
- h+=`<p class="hint c" style="margin-top:8px">${!s.fin?`Nach ${D>1?D+' Spielrunden':'der Vorrunde'} gewinnt, wer in der Tabelle vorne liegt (📊 Rangliste).`:ok&&last&&!vt.length?'Weiter: '+vorQualified().map(id=>esc(P(id).name)).join(', '):`Nach ${D>1?D+' Spielrunden':'der Vorrunde'} kommen die besten ${s.vorAdv}${s.tieExpand?' (bei Gleichstand mehr)':''} ${s.end?'in die Endrunde':'ins Finale'} (📊 Rangliste).`}</p>`;
+ h+=`<p class="hint c" style="margin-top:8px">${!s.fin?`Nach ${D>1?D+' Spielrunden':'der Vorrunde'} gewinnt, wer in der Tabelle vorne liegt (📊 Rangliste).`:ok&&last&&!vt.length?'Weiter: '+vorQualified().map(id=>esc(P(id).name)).join(', '):`Nach ${D>1?D+' Spielrunden':'der Vorrunde'} kommen die besten ${s.vorAdv}${s.tieExpand?' (bei Gleichstand mehr)':''} ${s.end&&(s.endF==='ko'||Math.min(s.vorAdv,act().length-1)>s.finalSize)?'in die Endrunde':'ins Finale'} (📊 Rangliste).`}</p>`;
  return h+'</div>';}
 function gFooter(r){const last=lastG(),ok=last?S.rounds.every(roundReady):roundReady(r),gt=ok&&last?gTies():[],open=r.tables.filter(t=>!tableReady(r,t)).length;let h='<div class="foot">';
  if(gt.length)h+=`<div class="card warnc"><h3>⚔️ Stechen um die Podestplätze</h3><p>Gleichstand in der Gesamtwertung. Würfelt es aus und tippt an, wer das Stechen gewinnt:</p>${gt.map(g=>`<div class="chips">${g.map(pid=>`<button class="chip" onclick="gStechen('${pid}')">${esc(P(pid).name)}</button>`).join('')}</div>`).join('')}</div>`;
@@ -878,7 +880,7 @@ function vMenu(){const ri=S.rounds.length;return`<div class="rhead"><div><small>
  <button class="theme ${S.theme==='modern'?'on':''}" onclick="setTheme('modern')"><div class="sw m"><i></i><i></i><i></i></div><b>Modern (Neon)</b></button></div></div>
  <div class="card menu">
  <button class="btn" onclick="beamerHelp()">📽 Beamer-Ansicht</button>
- ${PF&&TID?`<button class="btn ghost" onclick="pfShare()">👥 Helfer & Zuschauer${pf.rolle==='helfer'?' (du bist Helfer)':''}</button><button class="btn ghost" onclick="location.href=location.pathname">🏠 Meine Turniere</button>`:PF?`<button class="btn ghost" onclick="pf.local=false;render()">🏠 Anmelden & Online-Turniere</button>`:`<button class="btn ghost" onclick="phoneHelp()">📱 Handy verbinden${cloud.doc?' (Live-Sync)':''}</button>`}
+ ${PF&&TID?`<button class="btn ghost" onclick="pfShare()">👥 Helfer & Zuschauer${pf.rolle==='helfer'?' (du bist Helfer)':''}</button><button class="btn ghost" onclick="location.href=location.pathname">🏠 Meine Turniere</button>`:PF?`<button class="btn ghost" onclick="pfLocal(false)">🏠 Anmelden & Online-Turniere</button>`:`<button class="btn ghost" onclick="phoneHelp()">📱 Handy verbinden${cloud.doc?' (Live-Sync)':''}</button>`}
  <button class="btn ghost" onclick="setTab('players')">👥 Spieler verwalten (nachmelden, abmelden, bezahlt)</button>
  <button class="btn ghost" onclick="setTab('kasse')">💶 Startgeld & Preisgeld</button>
  ${S.phase==='play'?`<button class="btn ghost" onclick="timerBox()">⏱ Rundenuhr</button>`:''}
@@ -1032,17 +1034,18 @@ function vPlayers(){const ges=!!cur()&&multi(cur())&&cur().dg<S.settings.vorDurc
 
 /* ---------- Kasse ---------- */
 function cashInfo(){const c=S.cash||{},fee=+c.fee||0;if(!fee)return null;const paidN=S.players.filter(p=>c.paid&&c.paid[p.id]).length;const n=paidN||S.players.length,pot=n*fee,keep=Math.round(pot*(+c.keep||0)/100),prize=pot-keep;
- const split=c.split||[50,30,20];const amts=split.map(x=>Math.floor(prize*x/100));amts[0]+=prize-amts.reduce((a,b)=>a+b,0);return{fee,paidN,n,pot,keep,prize,amts,split};}
+ const split=c.split||[50,30,20];const amts=split.map(x=>Math.floor(prize*x/50)/2);amts[0]=Math.round((amts[0]+prize-amts.reduce((a,b)=>a+b,0))*100)/100;return{fee,paidN,n,pot,keep,prize,amts,split};}
 function cnum(label,k,st,max,unit){const v=(S.cash||{})[k]||0;return`<div class="num-in"><span>${label}</span><div><button onclick="cstep('${k}',-${st},${max})" aria-label="weniger">−</button><b>${v}${unit}</b><button onclick="cstep('${k}',${st},${max})" aria-label="mehr">+</button></div></div>`;}
 function cstep(k,d,max){S.cash=S.cash||{};S.cash[k]=Math.max(0,Math.min(max,(+S.cash[k]||0)+d));render();}
 function setSplit(x){S.cash=S.cash||{};S.cash.split=x.split('/').map(Number);render();}
-function cashText(ci){return`Topf: <b>${ci.n} × ${ci.fee} € = ${ci.pot} €</b>${ci.paidN?` <small>(${ci.paidN} bezahlt)</small>`:' <small>(noch niemand als bezahlt markiert – gerechnet mit allen)</small>'}${ci.keep?`<br>Einbehalt: ${ci.keep} € · Preisgeld: <b>${ci.prize} €</b>`:''}<br>${ci.amts.map((a,i)=>`${i+1}. Platz: <b>${a} €</b>`).join(' · ')}`;}
+function cashText(ci){return`Topf: <b>${ci.n} × ${ci.fee} € = ${ci.pot} €</b>${ci.paidN?` <small>(${ci.paidN} bezahlt)</small>`:' <small>(noch niemand als bezahlt markiert – gerechnet mit allen)</small>'}${ci.keep?`<br>Einbehalt: ${ci.keep} € · Preisgeld: <b>${eur(ci.prize)}</b>`:''}<br>${ci.amts.map((a,i)=>`${i+1}. Platz: <b>${eur(a)}</b>`).join(' · ')}`;}
 function cashCard(){const c=S.cash||{},ci=cashInfo(),sp=(c.split||[50,30,20]).join('/');
  return`<section class="card"><h2>💶 Startgeld & Preisgeld</h2><div class="grid2">${cnum('Startgeld pro Spieler','fee',1,100,' €')}${cnum('Einbehalt (Wirt/Orga)','keep',5,100,' %')}</div>
  <div class="lbl">Aufteilung des Preisgelds</div><div class="chips">${['100','60/40','50/30/20','60/30/10','40/30/20/10'].map(x=>`<button class="chip ${sp===x?'on':''}" onclick="setSplit('${x}')">${x.split('/').map(v=>v+'%').join(' · ')}</button>`).join('')}</div>
  <div class="preview">${ci?cashText(ci):'Kein Startgeld eingestellt – dann gibt es auch keine Preisgeld-Anzeige.'}</div>${ci?'<p class="hint">Wer bezahlt hat, markierst du in der Spielerliste mit 💶.</p>':''}</section>`;}
 function vKasse(){return`<div class="rhead"><div><small>Turnier</small><h2>Startgeld & Preisgeld</h2></div><button class="btn sm ghost onfelt" onclick="setTab('menu')">← Menü</button></div>${cashCard()}<button class="btn big" onclick="setTab('players')">👥 Bezahlt abhaken</button>`;}
-function amtHTML(i){const ci=cashInfo();return ci&&ci.amts[i]?`<div class="amt">💶 ${ci.amts[i]} €</div>`:'';}
+const eur=v=>(Math.round(v*100)%100?(+v).toFixed(2).replace('.',','):String(Math.round(v)))+' €';
+function amtHTML(i){const ci=cashInfo();return ci&&ci.amts[i]?`<div class="amt">💶 ${eur(ci.amts[i])}</div>`:'';}
 
 /* ---------- Rundenuhr ---------- */
 function tLeft(){const T=S.timer;if(!T)return null;return T.end?Math.max(0,T.end-Date.now()):(T.left||0);}
@@ -1067,7 +1070,7 @@ function finalData(){const ko=S.rounds.some(r=>r.ko);return finalOrder().map((pi
  const st=S.settings.fin?stageTxt(pid,i+1):'';const v=st?(ko?`${st} · Vorrunde ${base}`:`${st} · ${base}`):base;return{pid,pl:i+1,v};});}
 const today=()=>new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 function certHTML(d,ci){const col=['#a87a12','#6b7280','#9a4f1c'][d.pl-1]||'#111';const amt=ci&&ci.amts[d.pl-1];
- return`<div class="cert"><div class="cf"><div class="ci">${LOGO('c',1)}</div><div class="cu">Urkunde</div><div class="ct">${esc(S.name)}</div><div class="cp" style="color:${col}">${d.pl}. Platz</div><div class="cn">${esc(P(d.pid).name)}</div><div class="cd">${esc(d.v)} · ${modeName()}</div>${amt?`<div class="cm">Preisgeld: ${amt} €</div>`:''}
+ return`<div class="cert"><div class="cf"><div class="ci">${LOGO('c',1)}</div><div class="cu">Urkunde</div><div class="ct">${esc(S.name)}</div><div class="cp" style="color:${col}">${d.pl}. Platz</div><div class="cn">${esc(P(d.pid).name)}</div><div class="cd">${esc(d.v)} · ${modeName()}</div>${amt?`<div class="cm">Preisgeld: ${eur(amt)}</div>`:''}
  <div class="cs"><div><span>${today()}</span><small>Datum</small></div><div><span>&nbsp;</span><small>Turnierleitung</small></div></div></div></div>`;}
 function listPages(rows){const per=40,pages=[];for(let i=0;i<rows.length;i+=per){pages.push(`<div class="plan"><div class="sh-h">${LOGO('rl',1)}<div><div class="sh-t">Ergebnisliste</div><div class="sh-s">${esc(S.name)} · ${modeName()} · ${today()}</div></div>${rows.length>per?`<div class="sh-no" style="font-size:12pt">Seite ${i/per+1}</div>`:''}</div>
  <table class="rl"><tr><th>Platz</th><th>Name</th><th>Ergebnis</th></tr>${rows.slice(i,i+per).map(d=>`<tr class="${d.pl<=3?'top':''}"><td>${d.pl}.</td><td>${esc(P(d.pid).name)}</td><td>${esc(d.v)}</td></tr>`).join('')}</table></div>`);}return pages;}
@@ -1222,7 +1225,7 @@ function sdRowGame(t,sd,row){const eff=sdEff(sd),n=t.players.length,mx=tmax(t);
  if(row.v.every(x=>x===''||x==null))return{empty:true};
  if(eff.length!==n||new Set(eff.map(x=>x.pid)).size!==n)return{err:'Spalten erst zuordnen'};
  const val=x=>row.v[x.i];
- if(eff.some(x=>val(x)===''||val(x)==null))return{err:'Wert fehlt'};
+ if((isPts()||isDro())&&eff.some(x=>val(x)===''||val(x)==null))return{err:'Wert fehlt'};
  const b={};eff.forEach(x=>{const y=+row.b[x.i];if(schockOn()&&(y===1||y===2))b[x.pid]=y;});
  if(isPts()){const want=Array.from({length:n},(_,k)=>mx-k);const p=eff.map(x=>+val(x));if([...p].sort((a,b)=>b-a).join(',')!==want.join(','))return{err:'Punkte müssen '+want.join(', ')+' sein'};
   return{game:{o:eff.slice().sort((a,c)=>+val(c)-+val(a)).map(x=>x.pid),b}};}
@@ -1234,10 +1237,10 @@ function sdRowGame(t,sd,row){const eff=sdEff(sd),n=t.players.length,mx=tmax(t);
  return{game:lo.length===1?{h1:lo[0].pid,h2:lo[0].pid,f:null,b}:{h1:lo[0].pid,h2:lo[1].pid,f:cr[0].pid,b}};}
 function sdCell(ri,ci,row){const v=row.v[ci]==null?'':row.v[ci];let h;
  if(!isPts()&&!isDro())h=`<select onchange="sdSet(${ri},${ci},this.value)">${['','|','|x','||','||x'].map(o=>`<option value="${o}" ${o===v?'selected':''}>${o===''?'–':o.replace('x',' ✕')}</option>`).join('')}</select>`;
- else h=`<input type="number" inputmode="numeric" min="0" value="${esc(v)}" onchange="sdSet(${ri},${ci},this.value)">`;
+ else h=`<input type="number" inputmode="numeric" min="0" enterkeyhint="next" value="${esc(v)}" oninput="sdSet(${ri},${ci},this.value)">`;
  if(schockOn())h+=`<select class="sdb" onchange="sdBon(${ri},${ci},this.value)">${[0,1,2].map(o=>`<option value="${o}" ${+row.b[ci]===o?'selected':''}>${o?'⚡+'+o:'⚡'}</option>`).join('')}</select>`;
  return h;}
-function scanReview(){const sd=ui.sd;if(!sd)return;const t=findT(sd.tid);if(!t){closeModal();return;}const r=roundOf(t),n=t.players.length,mx=tmax(t);
+function scanReview(live){const sd=ui.sd;if(!sd)return;const t=findT(sd.tid);if(!t){closeModal();return;}const r=roundOf(t),n=t.players.length,mx=tmax(t);
  const res=sd.rows.map(row=>sdRowGame(t,sd,row)),okN=res.filter(x=>x.game).length,badN=res.filter(x=>x.err).length;
  const eff=sdEff(sd).map(x=>x.pid),outs=eff.filter(pid=>!t.players.includes(pid)),miss=t.players.filter(pid=>!eff.includes(pid));
  let msg='';
@@ -1247,18 +1250,22 @@ function scanReview(){const sd=ui.sd;if(!sd)return;const t=findT(sd.tid);if(!t){
  if(isPts()&&sd.ges&&sd.ges.some(x=>x!=null)&&okN===sd.rows.length&&okN){const sum=sd.cols.map(()=>0);sd.rows.forEach(row=>sd.cols.forEach((c,i)=>{sum[i]+=(+row.v[i]||0)+(schockCounts()?+row.b[i]||0:0);}));
   const bad=sd.cols.map((c,i)=>i).filter(i=>sd.ges[i]!=null&&+sd.ges[i]!==sum[i]);msg+=bad.length?`<p class="warn">⚠ Gesamt-Zeile auf dem Zettel passt nicht bei ${bad.map(i=>`${esc(sd.cols[i].pid?P(sd.cols[i].pid).name:'Spalte '+(i+1))} (Zettel ${esc(sd.ges[i])}, gerechnet ${sum[i]})`).join(', ')}.</p>`:'<p class="ok" style="font-size:13px">✔ Passt zur Gesamt-Zeile auf dem Zettel.</p>';}
  const head=sd.cols.map((c,i)=>`<th><button class="colbtn ${c.pid?(t.players.includes(c.pid)?'':'other'):'miss'}" title="${c.pid?esc(P(c.pid).name):''}" onclick="sdPick(${i})"><span class="fn">${c.pid?esc(P(c.pid).name):'❓ zuordnen'}</span><span class="sn">${c.pid?esc(P(c.pid).name.split(' ')[0]):'❓'}</span> ▾</button>${c.read?`<small>gelesen: „${esc(c.read)}“</small>`:''}</th>`).join('');
- const body=sd.rows.map((row,ri)=>`<tr class="${res[ri].err?'bad':''}"><th>${row.nr}</th>${sd.cols.map((c,ci)=>`<td>${sdCell(ri,ci,row)}</td>`).join('')}<td class="sdst">${res[ri].game?'✔':res[ri].err?'⚠':'–'}</td></tr>`).join('');
+ const body=sd.rows.map((row,ri)=>`<tr data-row="${ri}" class="${res[ri].err?'bad':''}"><th>${row.nr}</th>${sd.cols.map((c,ci)=>`<td>${sdCell(ri,ci,row)}</td>`).join('')}<td class="sdst" data-live="s${ri}">${res[ri].game?'✔':res[ri].err?'⚠':'–'}</td></tr>`).join('');
  const errs=sd.rows.map((row,ri)=>res[ri].err?`${W()} ${row.nr}: ${res[ri].err}`:null).filter(Boolean);
  const lbl={'':'–','|':'|','|x':'| ✕','||':'||','||x':'|| ✕'};
- modal(`<h3>${sd.src==='scan'?'📷 Gelesen – bitte prüfen':'⌨️ Zettel abtippen'}: ${esc(tLabel(t))}</h3>
- <p class="hint">${sd.src==='scan'?'Vergleiche mit dem Zettel und korrigiere direkt in der Tabelle. ':''}Falscher Name? Spaltenkopf antippen. ${isPts()?`Punkte je ${W()}: ${Array.from({length:n},(_,k)=>mx-k).join(' / ')}.`:isDro()?'Verlierer 0, Endkampf 3, sonst 5.':'Striche = verlorene Hälften, ✕ = verlorenes Spiel.'}</p>${msg}
+ const html=`<h3>${sd.src==='scan'?'📷 Gelesen – bitte prüfen':'⌨️ Zettel abtippen'}: ${esc(tLabel(t))}</h3>
+ <p class="hint">${sd.src==='scan'?'Vergleiche mit dem Zettel und korrigiere direkt in der Tabelle. ':''}Falscher Name? Spaltenkopf antippen. ${isPts()?`Punkte je ${W()}: ${Array.from({length:n},(_,k)=>mx-k).join(' / ')}.`:isDro()?'Verlierer 0, Endkampf 3, sonst 5.':'Striche = verlorene Hälften, ✕ = verlorenes Spiel. Leer = nichts verloren.'}</p><div data-live="msg">${msg}</div>
  <div class="sdwrap"><table class="sdt"><thead><tr><th>${W()}</th>${head}<th></th></tr></thead><tbody>${body}</tbody></table></div>
  <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn ghost sm" onclick="sdAddRow()">+ Zeile</button></div>
- ${errs.length?`<p class="warn" style="margin-top:8px">${errs.slice(0,6).map(esc).join('<br>')}${errs.length>6?'<br>…':''}</p>`:''}${sd.hinweis?`<p class="hint">Claude: ${esc(sd.hinweis)}</p>`:''}
+ <div data-live="err">${errs.length?`<p class="warn" style="margin-top:8px">${errs.slice(0,6).map(esc).join('<br>')}${errs.length>6?'<br>…':''}</p>`:''}</div>${sd.hinweis?`<p class="hint">Claude: ${esc(sd.hinweis)}</p>`:''}
  <p class="hint">Zeilen mit ⚠ werden nicht übernommen.${t.q?' Die eingetragenen Summen werden ersetzt.':''}</p>
- <div class="row" style="flex-wrap:wrap"><button class="btn ghost sm" onclick="ui.sd=null;closeModal()">Verwerfen</button>${sd.src==='scan'?`<button class="btn ghost sm" onclick="closeModal();scanStart('${t.id}')">Neues Foto</button>`:''}<button class="btn sm" ${okN?'':'disabled'} onclick="sdApply()">✔ ${okN} ${okN===1?W():Wn()} übernehmen${badN?` (${badN} mit ⚠)`:''}</button></div>`,true);}
-function sdSet(ri,ci,v){ui.sd.rows[ri].v[ci]=normCell(v);scanReview();}
-function sdBon(ri,ci,v){ui.sd.rows[ri].b[ci]=+v||0;scanReview();}
+ <div class="row" style="flex-wrap:wrap"><button class="btn ghost sm" onclick="ui.sd=null;closeModal()">Verwerfen</button>${sd.src==='scan'?`<button class="btn ghost sm" onclick="closeModal();scanStart('${t.id}')">Neues Foto</button>`:''}<button class="btn sm" data-live="go" ${okN?'':'disabled'} onclick="sdApply()">✔ ${okN} ${okN===1?W():Wn()} übernehmen${badN?` (${badN} mit ⚠)`:''}</button></div>`;
+ const m=document.getElementById('modal');if(live&&m&&m.querySelector('.sdt')&&m.querySelectorAll('.sdt tbody tr').length===sd.rows.length){const tp=document.createElement('div');tp.innerHTML=html;
+  m.querySelectorAll('[data-live]').forEach(el=>{const n=tp.querySelector(`[data-live="${el.dataset.live}"]`);if(!n)return;el.innerHTML=n.innerHTML;if(el.tagName==='BUTTON')el.disabled=n.disabled;});
+  m.querySelectorAll('tr[data-row]').forEach(el=>{const n=tp.querySelector(`tr[data-row="${el.dataset.row}"]`);if(n)el.className=n.className;});return;}
+ modal(html,true);}
+function sdSet(ri,ci,v){ui.sd.rows[ri].v[ci]=normCell(v);scanReview(true);}
+function sdBon(ri,ci,v){ui.sd.rows[ri].b[ci]=+v||0;scanReview(true);}
 function sdAddRow(){const sd=ui.sd;const nr=sd.rows.reduce((a,r)=>Math.max(a,r.nr),0)+1;sd.rows.push({nr,v:sd.cols.map(()=>''),b:sd.cols.map(()=>0)});scanReview();}
 function sdPick(i){const sd=ui.sd,t=findT(sd.tid),r=roundOf(t),c=sd.cols[i];
  const usedBy=pid=>sd.cols.findIndex((x,j)=>j!==i&&x.pid===pid);
@@ -1386,7 +1393,7 @@ function confetti(){const c=document.getElementById('confetti'),x=c.getContext('
 
 /* ---------- Plattform: Konten, Turniere, Helfer, Zuschauer (Supabase) ---------- */
 const PFA=KEY.split(':')[0]+':auth';
-const pf={auth:(()=>{try{return JSON.parse(localStorage.getItem(PFA)||'null');}catch(e){return null;}})(),local:false,list:null,busy:false,err:'',rolle:null,view:null,join:PF?(QS.get('join')||''):'',goT:PF&&TID?(QS.get('tisch')||''):'',joinInfo:null,poll:null,srev:-1};
+const pf={auth:(()=>{try{return JSON.parse(localStorage.getItem(PFA)||'null');}catch(e){return null;}})(),local:(()=>{try{return localStorage.getItem('schock-ohne-konto')==='1';}catch(e){return false;}})(),list:null,busy:false,err:'',rolle:null,view:null,join:PF?(QS.get('join')||''):'',goT:PF&&TID?(QS.get('tisch')||''):'',joinInfo:null,poll:null,srev:-1};
 function pfSaveAuth(a){pf.auth=a;try{a?localStorage.setItem(PFA,JSON.stringify(a)):localStorage.removeItem(PFA);}catch(e){}}
 async function pfRaw(path,o){o=o||{};const h={apikey:PF.key,'Content-Type':'application/json'};h.Authorization='Bearer '+(o.token||PF.key);
  const r=await fetch(PF.url+path,{method:o.method||'POST',headers:h,body:o.body!==undefined?JSON.stringify(o.body):undefined,signal:o.signal,cache:'no-store'});
@@ -1402,7 +1409,8 @@ async function rpc(fn,args,anon){const tk=anon?null:await pfToken();if(!anon&&!t
  if(r.status===401&&!anon){pf.auth.exp=0;r=await pfRaw('/rest/v1/rpc/'+fn,{body:args||{},token:await pfToken()});}
  if(!r.ok)throw Object.assign(new Error(pfMsg(r.j,'Serverfehler '+r.status)),{code:r.status===403||(r.j&&r.j.code==='42501')?'denied':r.status});
  return r.j;}
-const pfHubOn=()=>!TID&&!VTOK&&!pf.local;
+function pfLocal(v){pf.local=v;try{v?localStorage.setItem('schock-ohne-konto','1'):localStorage.removeItem('schock-ohne-konto');}catch(e){}render();}
+const pfHubOn=()=>!TID&&!VTOK&&!pf.local&&!ui.beamer;
 const isHelfer=()=>PF&&TID&&pf.rolle==='helfer';
 
 // Wie HandwerkerPilot/StagePilot: Der Server bekommt nie das Passwort selbst, sondern ein daraus abgeleitetes Anmeldegeheimnis
@@ -1444,15 +1452,15 @@ function pfRenderHub(){document.body.classList.remove('beamer');document.body.cl
   h+=`<div class="card"><h3>✉️ Einladung</h3>${ji===null?'<p class="hint">Einladung wird geprüft …</p>':!ji?'<p class="pferr">Dieser Einladungslink ist abgelaufen oder ungültig.</p>':`<p style="font-size:15px;line-height:1.5">Du wurdest als <b>${ji.rolle==='leitung'?'Turnierleitung':'Helfer'}</b> zum Turnier <b>${esc(ji.turnier)}</b> eingeladen.${ji.rolle==='helfer'?' Als Helfer trägst du Ergebnisse ein und scannst Spielzettel.':''}</p>
    ${pf.auth?`<label class="pfl">Dein Name (sehen die anderen)<input id="pfjn" maxlength="80"></label>${pf.err?`<p class="pferr">${esc(pf.err)}</p>`:''}<button class="btn" onclick="pfJoin()">Beitreten</button>`:'<p class="hint">Melde dich an oder leg ein kostenloses Konto an – danach trittst du direkt bei.</p>'+pfLoginForm()}`}</div>`;
   a.innerHTML=h;return;}
- if(!pf.auth){h+=`${pf.join?'':`<button class="btn ghost onfelt" style="width:100%;margin:0 0 12px" onclick="pf.local=true;render()">Ohne Konto loslegen →</button>`}<div class="card"><h3>🔑 Anmelden</h3>${pfLoginForm()}</div>
-  <div class="card"><h3>Ohne Konto</h3><p class="hint">Alles läuft nur auf diesem Gerät, ohne Helfer, Zuschauer-Link und Zettel-Scannen.</p><button class="btn ghost" onclick="pf.local=true;render()">Ohne Konto weiter</button></div>`;a.innerHTML=h;return;}
+ if(!pf.auth){h+=`${pf.join?'':`<button class="btn ghost onfelt" style="width:100%;margin:0 0 12px" onclick="pfLocal(true)">Ohne Konto loslegen →</button>`}<div class="card"><h3>🔑 Anmelden</h3>${pfLoginForm()}</div>
+  <div class="card"><h3>Ohne Konto</h3><p class="hint">Alles läuft nur auf diesem Gerät, ohne Helfer, Zuschauer-Link und Zettel-Scannen.</p><button class="btn ghost" onclick="pfLocal(true)">Ohne Konto weiter</button></div>`;a.innerHTML=h;return;}
  const loc=parse(localStorage.getItem('schock-turnier-v1'));
  h+=`<div class="rhead"><div><small>${esc(pf.auth.email)}</small><h2>Meine Turniere</h2></div></div>`;
  if(pf.err)h+=`<div class="card"><p class="pferr">${esc(pf.err)}</p><button class="btn sm ghost" onclick="pfLoad()">Nochmal versuchen</button></div>`;
  h+=`<div class="card">${pf.list===null?'<p class="hint">Lädt …</p>':!pf.list.length?'<p class="hint">Noch keine Turniere. Leg unten dein erstes an.</p>':`<div class="pflist">${pf.list.map(t=>`<div class="pfit"><a href="?t=${t.id}"><b>${esc(t.name)}</b><small>${t.rolle==='leitung'?'Turnierleitung':'Helfer'} · ${t.spieler} Spieler · ${t.phase==='done'?'beendet':t.phase==='play'?'läuft':'Anmeldung'} · ${new Date(t.updated_at).toLocaleDateString('de-DE')}</small></a>${t.rolle==='leitung'?`<button class="x" title="Löschen" onclick="pfDel('${t.id}',${esc(JSON.stringify(t.name))})">🗑</button>`:`<button class="x" title="Austreten" onclick="pfLeave('${t.id}')">↩︎</button>`}</div>`).join('')}</div>`}</div>
  <div class="card"><h3>➕ Neues Turnier</h3><label class="pfl">Name<input id="pfname" maxlength="120" placeholder="z. B. Schockturnier Echtz 2027"></label><button class="btn" onclick="pfNew(false)">Turnier anlegen</button>
  ${loc&&(loc.players.length||loc.rounds.length)?`<p class="hint" style="margin-top:10px">Auf diesem Gerät liegt noch „${esc(loc.name)}“ (${loc.players.length} Spieler) ohne Konto.</p><button class="btn ghost sm" onclick="pfNew(true)">⬆ Dieses Turnier ins Konto übernehmen</button>`:''}</div>
- <div class="row c"><button class="btn ghost sm onfelt" onclick="pf.local=true;render()">Ohne Konto auf diesem Gerät</button><button class="btn ghost sm onfelt" onclick="pfLogout()">Abmelden</button></div>`;
+ <div class="row c"><button class="btn ghost sm onfelt" onclick="pfLocal(true)">Ohne Konto auf diesem Gerät</button><button class="btn ghost sm onfelt" onclick="pfLogout()">Abmelden</button></div>`;
  a.innerHTML=h;}
 
 /* Abgleich eines Online-Turniers: gleiche Schnittstelle wie der Claude-Sync (cloud.doc).
