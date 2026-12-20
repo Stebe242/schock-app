@@ -1327,10 +1327,17 @@ async function rpc(fn,args,anon){const tk=anon?null:await pfToken();if(!anon&&!t
 const pfHubOn=()=>!TID&&!VTOK&&!pf.local;
 const isHelfer=()=>PF&&TID&&pf.rolle==='helfer';
 
+// Wie HandwerkerPilot/StagePilot: Der Server bekommt nie das Passwort selbst, sondern ein daraus abgeleitetes Anmeldegeheimnis
+// (PBKDF2-SHA-256, 600 000 Runden, gleicher Salt). Nur so gilt ein Konto mit derselben E-Mail und demselben Passwort in allen Apps.
+async function pfSecret(pw,email){const enc=new TextEncoder();
+ const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+ const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('handwerkerpilot:'+email.trim().toLowerCase()),iterations:600000,hash:'SHA-256'},base,512));
+ let s='';bits.slice(0,32).forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 async function pfLogin(f,neu){const email=f.email.value.trim(),pw=f.pw.value;pf.err='';
  if(neu&&pw.length<10){pf.err='Das Passwort braucht mindestens 10 Zeichen.';render();return;}
  pf.busy=true;render();
- try{const r=neu?await pfRaw('/auth/v1/signup',{body:{email,password:pw}}):await pfRaw('/auth/v1/token?grant_type=password',{body:{email,password:pw}});
+ try{const password=await pfSecret(pw,email);
+  const r=neu?await pfRaw('/auth/v1/signup',{body:{email,password}}):await pfRaw('/auth/v1/token?grant_type=password',{body:{email,password}});
   if(!r.ok)throw new Error(pfMsg(r.j,'Anmeldung fehlgeschlagen'));
   const s=r.j.access_token?r.j:r.j.session;if(!s||!s.access_token)throw new Error('Konto angelegt – bitte jetzt anmelden.');
   pfSession(s);pf.busy=false;if(pf.join){render();const i=document.getElementById('pfjn');if(i)i.focus();return;}await pfLoad();}
