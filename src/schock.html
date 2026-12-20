@@ -62,6 +62,9 @@ details .btn{margin-top:8px}
 .plist .num{width:26px;text-align:right;color:var(--muted);font-size:13px;font-weight:600}
 .plist input{margin:0;padding:8px 10px;border-color:transparent;background:var(--cream)}
 .x{border:0;background:none;color:var(--muted);font-size:18px;width:36px;height:36px;border-radius:50%;cursor:pointer}
+.fcl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;font:inherit;font-size:14px;color:var(--on);background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px 12px;margin:-4px 0 12px;cursor:pointer;text-align:left}.fcl span{margin-left:auto;opacity:.75;font-size:13px}
+.fct{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.fct td{padding:7px 4px;border-bottom:1px solid var(--line)}.fct td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.fct tr.on td{font-weight:700}
+.linkb{font:inherit;font-size:13px;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:0 2px}
 .preview{background:var(--felt);color:var(--on);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px;line-height:1.5}
 .rhead{display:flex;align-items:flex-end;justify-content:space-between;color:var(--on);margin:4px 2px 12px}
 .rhead small{opacity:.7;text-transform:uppercase;letter-spacing:1px;font-size:11px}.rhead h2{margin:0;font-size:26px}
@@ -480,7 +483,7 @@ function readStore(){try{return localStorage.getItem(KEY);}catch(e){return null;
 let lastRaw=readStore();
 let S=parse(lastRaw)||fresh();
 let ui={tab:'main',table:null,reveal:null,open:{},beamer:location.hash==='#beamer'||!!VTOK};
-function save(){if(ui.beamer)return;const j=JSON.stringify(S);if(j===lastRaw)return;lastRaw=j;try{localStorage.setItem(KEY,j);}catch(e){}schedulePush();}
+function save(){if(ui.beamer)return;if(S.phase!=='setup')stampTimes();const j=JSON.stringify(S);if(j===lastRaw)return;lastRaw=j;try{localStorage.setItem(KEY,j);}catch(e){}schedulePush();}
 const uid=()=>Math.random().toString(36).slice(2,9);
 const P=id=>S.players.find(p=>p.id===id)||{name:'?'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -770,7 +773,7 @@ function preview(){const s=S.settings,n=S.players.length;if(n<3)return'Mindesten
   else if(s.end){let i=0;while(m>s.finalSize&&i<8){const t=Math.ceil(m/s.tableSize),zs=[];for(let k=0;k<t;k++)zs.push(Math.floor(m/t)+(k<m%t?1:0));const q=zs.reduce((a,z)=>a+Math.min(s.advance,z-1),0);out.push(`<b>Endrunde${i?' '+(i+1):''}:</b> ${tabs(zs)}, je ${s.endGames} ${W1} → ${q} weiter`);m=q;i++;}}
   out.push(`<b>Finale:</b> ${m} Spieler, ${s.finF==='ko'?'K.-o. bis einer übrig ist':s.finalGames+' '+W1}`);}
  if(schockOn())out.push(`<small>⚡ Schock aus / Natur ${schockCounts()?'zählt zur Wertung':'wird für den Schockkönig notiert'}</small>`);
- return out.join('<br>');}
+ out.push(fcSetup());return out.join('<br>');}
 function vSetup(){const n=S.players.length,pts=isPts();return`<div class="setup-grid"><div>
 <section class="card"><h2>Turnier</h2>
  <label>Name des Turniers<input value="${esc(S.name)}" onchange="S.name=this.value.trim()||'Schock-Turnier';render()"></label>
@@ -798,6 +801,7 @@ function vPlay(){if(ui.reveal)ui.viewRi=null;const ri=viewIdx(),r=S.rounds[ri],i
  if(S.rounds.length>1&&!ui.reveal)h+=`<div class="rtabs">${S.rounds.map((x,i)=>{const op=x.tables.filter(t=>!tableReady(x,t)).length;return`<button class="rtab ${i===ri?'on':''}" onclick="viewR(${i===S.rounds.length-1?'null':i})">${esc(shortRN(i))}${op?` <em>${op} offen</em>`:' ✔'}</button>`;}).join('')}</div>`;
  if(ui.reveal){const rv=ui.reveal,last=rv.n>0?revealed(r,rv.n-1):null;
   h+=`<div class="card drum">${last?`<div class="dn pop">${esc(P(last.pid).name)}</div><div class="dt">→ ${isFinR(r)?'Finaltisch':'Tisch '+last.no}</div>`:`<div class="dn">${dice3()}</div><div class="dt">Die Lostrommel dreht sich …</div>`}<button class="btn ghost sm" onclick="skipReveal()">${rv.n>=rv.total?'Los geht’s':'Überspringen'}</button></div>`;}
+ if(!ui.reveal&&S.phase==='play'&&r===cur())h+=fcLine();
  h+=`<div class="tables">${r.tables.map((t,ti)=>tableCard(r,t,ti)).join('')}</div>`;
  if(!ui.reveal)h+=isCur?roundFooter(r):`<div class="foot"><p class="hint c">Du siehst eine frühere Runde – hier kannst du Ergebnisse nachtragen.</p><button class="btn big onfelt" onclick="viewR(null)">→ Zur aktuellen Runde (${esc(shortRN(S.rounds.length-1))})</button></div>`;return h;}
 const dice3=()=>`<span class="shake">🎲</span> <span class="shake" style="animation-delay:.15s">🎲</span> <span class="shake" style="animation-delay:.3s">🎲</span>`;
@@ -889,8 +893,53 @@ function renderNav(){const n=document.getElementById('nav');const tabs=[['main',
  n.innerHTML=tabs.map(([k,i,l])=>`<button class="${ui.tab===k?'on':''}" onclick="setTab('${k}')"><i>${i}</i>${l}</button>`).join('');}
 
 /* ---------- Beamer-Ansicht ---------- */
+/* ---------- Live-Prognose: Wann ist die Runde, wann das Turnier vorbei? ----------
+   Grundlage ist eine Simulation vieler Schock-Hälften: bei normalem Tempo ca. 12 Min. pro Spiel am Vierertisch
+   (2 Hälften + ggf. Endkampf; einstellbar). Sobald Tische fertig sind, misst die App das tatsächliche Tempo
+   (Auslosung bis letzter Eintrag) und rechnet damit weiter. Parallel spielende Tische: der langsamste zählt. */
+const FC_PAUSE=6;
+const spBase=()=>+S.settings.spMin||12;
+const gMin=n=>spBase()*(0.82+0.045*Math.max(2,n))/(isPts()?2.6:1);
+const tDone=t=>t.ko?alive(t).length<=1:(!!t.q||gamesDone(t)>=t.games.length);
+const koLives=t=>Object.values(t.lives||{}).reduce((a,b)=>a+Math.max(0,b),0);
+function tExp(t){return t.ko?Math.max(0,koLives(t)+(t.ev||[]).length-1)*gMin((t.players.length+2)/2):t.games.length*gMin(t.players.length);}
+function tRem(t,el,f){if(tDone(t))return 0;
+ if(t.ko)return Math.max(0,koLives(t)-1)*gMin((alive(t).length+2)/2)*f;
+ const G=t.games.length,d=gamesDone(t);return d?(G-d)*gMin(t.players.length)*f:Math.max(tExp(t)*f-el,0.2*tExp(t)*f);}
+function stampTimes(){const now=Date.now();S.rounds.forEach(r=>{if(!r.at)r.at=now;r.tables.forEach(t=>{const d=tDone(t);if(d&&!t.done)t.done=now;else if(!d&&t.done)delete t.done;});});}
+function fcTempo(){let a=0,e=0,n=0;S.rounds.forEach(r=>r.tables.forEach(t=>{if(!t.done||!r.at)return;const ac=(t.done-r.at)/60000,ex=tExp(t);if(ac<2||ex<=0||ac>ex*4)return;a+=ac;e+=ex;n++;}));
+ if(!n)return{f:1,n:0};const m=Math.min(2.5,Math.max(0.4,a/e)),w=Math.min(1,n/4);return{f:1+(m-1)*w,n};}
+function fcPlan(n){const s=S.settings,st=[],sz=sizesFor(n),mx=(zs,g)=>Math.max(...zs.map(z=>g*gMin(z)))*1.1,D=s.vorDurch||1;
+ for(let i=0;i<D;i++)st.push({name:D>1?`Vorrunde · Spielrunde ${i+1}`:'Vorrunde',min:mx(sz,s.games)});
+ if(!s.fin)return st;
+ let m=s.vorDurch===1&&s.vorCut==='tisch'?sz.reduce((a,z)=>a+Math.min(s.advance,z-1),0):Math.min(s.vorAdv,n-1);
+ if(s.end&&s.endF==='ko'){const T=Math.max(1,Math.min(s.zrT,Math.floor(m/2))),z=Array(T).fill(0),L=Array(T).fill(0);
+  for(let i=0;i<m;i++){z[i%T]++;L[i%T]+=i<s.xl?2:1;}st.push({name:'Endrunde (K.-o.)',min:Math.max(...z.map((zz,i)=>(L[i]-1)*gMin((zz+2)/2)))*1.1});m=T;}
+ else if(s.end){let i=0;while(m>s.finalSize&&i<8){const zs=sizesFor(m);st.push({name:'Endrunde'+(i?' '+(i+1):''),min:mx(zs,s.endGames)});m=zs.reduce((a,z)=>a+Math.min(s.advance,z-1),0);i++;}}
+ st.push({name:'Finale',min:s.finF==='ko'?(m-1)*gMin((m+2)/2)*1.1:s.finalGames*gMin(m)*1.1});return st;}
+function forecast(){if(S.phase==='done'||S.players.length<3)return null;const tp=fcTempo(),f=tp.f,now=Date.now();
+ const n=S.phase==='setup'||!S.rounds[0]?act().length:S.rounds[0].tables.reduce((a,t)=>a+t.players.length,0);
+ const plan=fcPlan(n).map(x=>({name:x.name,min:x.min*f}));
+ if(S.phase==='setup')return{f,meas:tp.n,plan,total:plan.reduce((a,x)=>a+x.min,0)+FC_PAUSE*(plan.length-1)};
+ const r=cur(),el=(now-(r.at||now))/60000,curRem=Math.max(0,...r.tables.map(t=>tRem(t,el,f))),k=S.rounds.length-1,fut=plan.slice(k+1);
+ return{f,meas:tp.n,plan,k,curRem,fut,roundEnd:now+curRem*60000,end:now+(curRem+fut.reduce((a,x)=>a+x.min+FC_PAUSE,0))*60000};}
+const hm=ts=>{const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+const fcDur=m=>{m=Math.round(m/5)*5;return m<60?m+' Min.':Math.floor(m/60)+':'+String(m%60).padStart(2,'0')+' h';};
+function fcLine(){const fc=forecast();if(!fc||fc.curRem==null)return'';const done=cur().tables.every(tDone);
+ return`<button class="fcl" onclick="fcBox()">⏱ ${done?'Runde fertig ✔':`Runde fertig ca. <b>${hm(fc.roundEnd)}</b>`}${fc.fut.length||!done?` · Turnierende ca. <b>${hm(fc.end)}</b>`:''}<span>Zeitplan ›</span></button>`;}
+function fcSetup(){const fc=forecast();if(!fc)return'';return`<b>⏱ Dauer:</b> ca. ${fcDur(fc.total)} <small>(bei ${spBase()} Min. pro Spiel am Vierertisch)</small> <button class="linkb" onclick="fcBox()">Zeitplan</button>`;}
+function setSp(d){S.settings.spMin=Math.max(5,Math.min(30,spBase()+d));render();fcBox();}
+function fcBox(){const fc=forecast();if(!fc){closeModal();return;}const now=Date.now();let t=now,rows='';
+ if(fc.curRem!=null){rows+=`<tr class="on"><td>Jetzt: ${esc(roundName(fc.k))}</td><td>${fc.curRem>0?'bis ca. '+hm(fc.roundEnd):'fertig ✔'}</td></tr>`;t=fc.roundEnd;
+  fc.fut.forEach(x=>{t+=FC_PAUSE*60000;const a=t;t+=x.min*60000;rows+=`<tr><td>${esc(x.name)}</td><td>${hm(a)} – ${hm(t)}</td></tr>`;});}
+ else fc.plan.forEach((x,i)=>{rows+=`<tr><td>${esc(x.name)}</td><td>ca. ${fcDur(x.min)}</td></tr>`;});
+ const eff=Math.round(spBase()*fc.f);
+ modal(`<h3>⏱ Zeitplan</h3><table class="fct">${rows}</table>
+ <p style="font-size:15px;margin:10px 0 4px">${fc.curRem!=null?`Turnierende ca. <b>${hm(fc.end)}</b>`:`Gesamtdauer ca. <b>${fcDur(fc.total)}</b>`}</p>
+ <p class="hint">${fc.meas?`Gemessenes Tempo: ca. <b>${eff} Min. pro Spiel</b> am Vierertisch (aus ${fc.meas} fertigen Tisch${fc.meas>1?'en':''}).`:`Annahme: <b>${spBase()} Min. pro Spiel</b> am Vierertisch (2 Hälften + Endkampf). Sobald Tische fertig sind, misst die App euer Tempo.`} Zwischen den Runden ${FC_PAUSE} Min. für Eintragen und Auslosen. Stechen und Pausen sind nicht eingerechnet.</p>
+ <div class="row" style="flex-wrap:wrap;margin-top:8px"><span class="hint" style="margin:0">${fc.meas?'Annahme ohne Messung':'Tempo'}:</span><button class="btn ghost sm" onclick="setSp(-1)" aria-label="schneller">−</button><b>${spBase()} Min.</b><button class="btn ghost sm" onclick="setSp(1)" aria-label="langsamer">+</button><button class="btn sm" style="margin-left:auto" onclick="closeModal()">OK</button></div>`);}
 function vBeamer(){const ph=S.phase,ri=S.rounds.length-1;
- const sub=ph==='setup'?'Anmeldung':ph==='done'?'Siegerehrung':roundName(ri)+(ui.reveal?' · Auslosung':'');
+ const fcE=ph==='play'&&!ui.reveal?forecast():null;const sub=ph==='setup'?'Anmeldung':ph==='done'?'Siegerehrung':roundName(ri)+(ui.reveal?' · Auslosung':'')+(fcE&&fcE.fut.length?' · Ende ca. '+hm(fcE.end):'');
  let body='';
  if(ph==='setup'){body=`<div class="bset"><div class="big">Anmeldung läuft</div><div class="cnt">${S.players.length} Spieler · ${modeName()}</div><div class="bnames" id="bnames">${S.players.map((p,i)=>`<div><b>${i+1}</b>${esc(p.name)}</div>`).join('')}</div></div>`;}
  else if(ph==='done'){const fo=finalOrder(),rk=fo.map(id=>P(id).name);
