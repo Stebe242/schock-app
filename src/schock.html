@@ -137,6 +137,11 @@ nav button.on{color:var(--gold)}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:35}
 .rules p,.rules li{font-size:14px;line-height:1.5}.rules ul{padding-left:20px;margin:6px 0}
 .menu .btn{display:block;width:100%;margin-bottom:10px;text-align:left}
+.qrbox{text-align:center;margin:10px 0 0}.qrbox .qr{width:180px;height:180px;display:block;margin:0 auto;border-radius:8px}
+.qrbig{position:fixed;inset:0;z-index:50;background:#fff;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;cursor:pointer}
+.qrbig .qr{width:min(88vw,72vh);height:min(88vw,72vh)}.qrbig h2{margin:0;font-size:clamp(22px,5vw,44px);color:#111}.qrbig p{margin:0;font-size:15px;color:#555}
+/* iPhone: Eingabefelder unter 16 px lassen Safari beim Antippen hineinzoomen */
+@supports (-webkit-touch-callout:none){input,select,textarea{font-size:16px!important}}
 .linkbox{font-family:ui-monospace,monospace;font-size:13px;background:var(--cream);padding:8px 10px;border-radius:8px;word-break:break-all;margin:8px 0}
 
 /* ---------- PC / breiter Bildschirm ---------- */
@@ -1408,14 +1413,16 @@ function pfShare(){const base=location.origin+location.pathname;const lead=pf.ro
  ${lead?`<p style="font-size:14px;line-height:1.5"><b>Helfer einladen:</b> Link erzeugen und per WhatsApp schicken. Helfer legen ein kostenloses Konto an und können dann Ergebnisse eintragen und Zettel scannen – aber nicht auslosen, einstellen oder Spieler ändern.</p>
  <div class="row" style="flex-wrap:wrap"><button class="btn sm" onclick="pfInvite('helfer')">✉️ Helfer-Link erzeugen</button><button class="btn ghost sm" onclick="pfInvite('leitung')">Mit-Leitung einladen</button></div><div id="pfinv"></div>
  <p style="font-size:14px;line-height:1.5;margin-top:14px"><b>Zuschauer-Link</b> (ohne Konto, nur ansehen – Tische und Tabelle live):</p>
- ${pf.view&&pf.viewOn!==false?`<div class="linkbox" id="pfvl">${esc(base+'?v='+pf.view)}</div><div class="row" style="flex-wrap:wrap"><button class="btn ghost sm" onclick="copyText(document.getElementById('pfvl'))">Kopieren</button><button class="btn ghost sm" onclick="pfView(false,false)">Ausschalten</button><button class="btn ghost sm" onclick="pfView(true,true)">Neuer Link</button></div>`:`<button class="btn ghost sm" onclick="pfView(true,false)">Zuschauer-Link einschalten</button>`}
+ ${pf.view&&pf.viewOn!==false?`<div class="linkbox" id="pfvl">${esc(base+'?v='+pf.view)}</div><div class="row" style="flex-wrap:wrap"><button class="btn ghost sm" onclick="copyText(document.getElementById('pfvl'))">Kopieren</button><button class="btn ghost sm" onclick="qrBig(document.getElementById('pfvl').textContent,'Zuschauen')">▦ QR-Code</button><button class="btn ghost sm" onclick="pfView(false,false)">Ausschalten</button><button class="btn ghost sm" onclick="pfView(true,true)">Neuer Link</button></div>`:`<button class="btn ghost sm" onclick="pfView(true,false)">Zuschauer-Link einschalten</button>`}
  <div id="pfmem"><p class="hint" style="margin-top:14px">Mitglieder werden geladen …</p></div>`
  :`<p style="font-size:14px;line-height:1.5">Du bist <b>Helfer</b> in diesem Turnier: Ergebnisse eintragen und Zettel scannen. Auslosen und Einstellungen macht die Turnierleitung.</p>`}
  <p class="hint">Alle Geräte zeigen denselben Stand${cloud.state==='on'?' (verbunden ✔)':''}. Bitte nicht gleichzeitig am selben Tisch auf zwei Geräten tippen.</p>
  <div class="row"><button class="btn ghost sm" onclick="location.href=location.pathname">🏠 Meine Turniere</button><button class="btn sm" onclick="closeModal()">OK</button></div>`);
  if(lead)pfMembers();}
 async function pfInvite(rolle){try{const id=await rpc('schock_einladen',{p_id:TID,p_rolle:rolle});const url=location.origin+location.pathname+'?join='+id;
- document.getElementById('pfinv').innerHTML=`<div class="linkbox" id="pfil">${esc(url)}</div><div class="row"><button class="btn ghost sm" onclick="copyText(document.getElementById('pfil'))">Kopieren</button>${navigator.share?`<button class="btn ghost sm" onclick="navigator.share({title:'Schock-Turnier',text:'Hilf beim Schock-Turnier mit:',url:'${url}'})">Teilen</button>`:''}</div><p class="hint">Gilt 30 Tage, auch für mehrere Helfer.</p>`;}catch(e){toast(e.message);}}
+ document.getElementById('pfinv').innerHTML=`<div class="qrbox">${QR.svg(url,'QR-Code: Helfer-Link')}<p class="hint">Helfer scannen den Code mit der Handy-Kamera.</p></div><div class="linkbox" id="pfil">${esc(url)}</div><div class="row"><button class="btn ghost sm" onclick="copyText(document.getElementById('pfil'))">Kopieren</button>${navigator.share?`<button class="btn ghost sm" onclick="navigator.share({title:'Schock-Turnier',text:'Hilf beim Schock-Turnier mit:',url:'${url}'})">Teilen</button>`:''}<button class="btn ghost sm" onclick="qrBig('${url}','${rolle==='leitung'?'Mit-Leitung':'Mithelfen'}')">▦ Groß zeigen</button></div><p class="hint">Gilt 30 Tage, auch für mehrere Helfer.</p>`;}catch(e){toast(e.message);}}
+function qrBig(url,title){const o=document.createElement('div');o.className='qrbig';o.onclick=()=>o.remove();
+ o.innerHTML=`<h2>${esc(title)}</h2>${QR.svg(url,'QR-Code: '+title)}<p>Mit der Handy-Kamera scannen · Antippen zum Schließen</p>`;document.body.appendChild(o);}
 async function pfView(on,neu){try{const t=await rpc('schock_zuschauer',{p_id:TID,p_on:on,p_neu:neu});pf.view=t;pf.viewOn=on;pfShare();}catch(e){toast(e.message);}}
 async function pfMembers(){try{const l=await rpc('schock_mitglieder_liste',{p_id:TID});const el=document.getElementById('pfmem');if(!el)return;
  el.innerHTML=`<p style="font-size:14px;margin-top:14px"><b>Mitglieder</b></p>`+l.map(m=>`<div class="pfit"><span><b>${esc(m.name||(m.ich?'Du':'ohne Namen'))}</b><small>${m.rolle==='leitung'?'Turnierleitung':'Helfer'}${m.owner?' · Ersteller':''}</small></span>${!m.owner&&!m.ich?`<button class="x" onclick="pfKick('${m.user_id}')">✕</button>`:''}</div>`).join('');}catch(e){}}
@@ -1432,6 +1439,70 @@ setInterval(()=>{if(!ui.beamer)return;syncFromStore();const c=document.getElemen
 let _rz;addEventListener('resize',()=>{clearTimeout(_rz);_rz=setTimeout(()=>{if(ui.beamer)fitBeamer();},120);});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.beamer&&!document.fullscreenElement)exitBeamer();if(ui.beamer&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){ui.bpage=(ui.bpage||0)+(e.key==='ArrowRight'?1:-1)+1000;ui.bpageAt=Date.now();render();}});
 render();updCloud();initCloud();
+// ===================== QR-Code-Erzeugung (ohne fremde Bibliothek) =====================
+// Byte-Modus, Fehlerkorrektur M, Versionen 1–25 (bis ca. 1000 Zeichen). Verfahren nach ISO/IEC 18004.
+// Unverändert übernommen aus StagePilot (js/30_qr.js), gleiche Datei wie in HandwerkerPilot. Ergebnis: SVG-Text (nur eigene, feste Inhalte).
+const QR = (() => {
+  const ECC_LEN = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28];
+  const BLOCKS = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21];
+  const rawModules = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+  const dataCodewords = v => Math.floor(rawModules(v) / 8) - ECC_LEN[v] * BLOCKS[v];
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; };
+  function divisor(deg) { const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1; for (let i = 0; i < deg; i++) { for (let j = 0; j < deg; j++) { r[j] = mul(r[j], root); if (j + 1 < deg) r[j] ^= r[j + 1]; } root = mul(root, 2); } return r; }
+  function remainder(data, div) { const r = div.map(() => 0); for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= mul(c, f); }); } return r; }
+  const alignPos = (v, size) => { if (v === 1) return []; const n = Math.floor(v / 7) + 2, step = Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2, r = [6]; for (let p = size - 7; r.length < n; p -= step) r.splice(1, 0, p); return r; };
+
+  function encode(text) {
+    const bytes = [...new TextEncoder().encode(String(text))];
+    let ver = 1; for (; ver <= 25; ver++) { const cc = ver < 10 ? 8 : 16; if (4 + cc + bytes.length * 8 <= dataCodewords(ver) * 8) break; }
+    if (ver > 25) throw new Error('Text zu lang für einen QR-Code.');
+    // Bitfolge
+    const bits = []; const put = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    const cap = dataCodewords(ver) * 8; put(0, Math.min(4, cap - bits.length)); while (bits.length % 8) bits.push(0);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => (a << 1) | b, 0));
+    for (let p = 0xEC; data.length < cap / 8; p ^= 0xEC ^ 0x11) data.push(p);
+    // Fehlerkorrektur und Verschachtelung
+    const nb = BLOCKS[ver], el = ECC_LEN[ver], raw = Math.floor(rawModules(ver) / 8), nShort = nb - raw % nb, shortLen = Math.floor(raw / nb), div = divisor(el), blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) { const d = data.slice(k, k + shortLen - el + (i < nShort ? 0 : 1)); k += d.length; const e = remainder(d, div); if (i < nShort) d.push(0); blocks.push(d.concat(e)); }
+    const all = []; for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - el || j >= nShort) all.push(b[i]); });
+    // Raster
+    const size = ver * 4 + 17, mod = [...Array(size)].map(() => new Array(size).fill(false)), fn = [...Array(size)].map(() => new Array(size).fill(false));
+    const set = (x, y, d) => { mod[y][x] = d; fn[y][x] = true; };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy; if (x >= 0 && x < size && y >= 0 && y < size) set(x, y, d !== 2 && d !== 4); } };
+    finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+    const ap = alignPos(ver, size);
+    ap.forEach((a, i) => ap.forEach((b, j) => { if ((i === 0 && j === 0) || (i === 0 && j === ap.length - 1) || (i === ap.length - 1 && j === 0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
+    const formatBits = mask => { const d = (0 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) set(8, i, g(i)); set(8, 7, g(6)); set(8, 8, g(7)); set(7, 8, g(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, g(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, g(i)); for (let i = 8; i < 15; i++) set(8, size - 15 + i, g(i)); set(8, size - 8, true); };
+    formatBits(0);
+    if (ver >= 7) { let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (ver << 12) | r; for (let i = 0; i < 18; i++) { const bit = ((b >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); set(a, c, bit); set(c, a, bit); } }
+    let i = 0;
+    for (let right = size - 1; right >= 1; right -= 2) { if (right === 6) right = 5; for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) { const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - v : v; if (!fn[y][x] && i < all.length * 8) { mod[y][x] = ((all[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; } } }
+    // Maske mit der geringsten Strafpunktzahl wählen
+    const MASKS = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0, (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const apply = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fn[y][x] && MASKS[m](x, y)) mod[y][x] = !mod[y][x]; };
+    const penalty = () => {
+      let p = 0, dark = 0; const line = get => { let run = 1, s = ''; for (let k = 0; k < size; k++) { const v = get(k); s += v ? '1' : '0'; if (k && v === get(k - 1)) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; } p += 40 * ((s.match(/(?=1011101(0000|$))|(?=(0000|^)1011101)/g) || []).length); };
+      for (let y = 0; y < size; y++) { line(x => mod[y][x]); line(x => mod[x][y]); for (let x = 0; x < size; x++) { if (mod[y][x]) dark++; if (x < size - 1 && y < size - 1 && mod[y][x] === mod[y][x + 1] && mod[y][x] === mod[y + 1][x] && mod[y][x] === mod[y + 1][x + 1]) p += 3; } }
+      return p + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+    };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++) { apply(m); formatBits(m); const p = penalty(); if (p < bestP) { bestP = p; best = m; } apply(m); }
+    apply(best); formatBits(best);
+    return mod;
+  }
+  // SVG mit 4 Modulen Ruhezone; skaliert über CSS (Klasse „qr“)
+  function svg(text, label = 'QR-Code') {
+    const m = encode(text), n = m.length + 8; let d = '';
+    m.forEach((row, y) => row.forEach((v, x) => { if (v) d += `M${x + 4} ${y + 4}h1v1h-1z`; }));
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    return `<svg class="qr" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}"><rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  return { encode, svg };
+})();
 </script>
 </body>
 </html>
