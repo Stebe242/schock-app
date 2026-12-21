@@ -711,9 +711,9 @@ function closePrint(){ui.print=false;renderPrint();}
 function doPrint(){try{window.print();}catch(e){toast('Drucken ist hier gesperrt – bitte die Offline-Datei nutzen');}}
 // Online-Turnier: QR-Code führt direkt zu diesem Tisch (Handy-Kamera → App öffnet den Tisch zum Eintragen; beim Fotografieren erkennt die App den Tisch)
 const tableUrl=t=>location.origin+location.pathname+'?t='+TID+'&tisch='+t.id;
-function sheetQR(t,bl){return bl||!PF||!TID?'':`<div class="sh-qr">${QR.svg(tableUrl(t),'QR-Code: Tisch öffnen')}</div>`;}
+function sheetQR(t,bl){if(!PF||!TID||(bl&&!t.blNo))return'';const u=bl?location.origin+location.pathname+'?t='+TID+'&r='+t.blR+'&nr='+t.blNo:tableUrl(t);return`<div class="sh-qr">${QR.svg(u,'QR-Code: Tisch öffnen')}</div>`;}
 function sheetHTML(r,t,ri,hp,bl){if(t.ko)return koSheetHTML(r,t,ri,hp,bl);const pts=isPts(),G=t.games.length,mx=tmax(t),n=t.players.length;
- const head=`<div class="sh-h">${LOGO('p',1)}<div><div class="sh-t">${esc(S.name)}</div><div class="sh-s">${bl?'Runde: ______________':esc(roundName(ri))} · ${modeName()}</div></div>${sheetQR(t,bl)}<div class="sh-no">${bl?'Tisch ____':r.type==='finale'?'Finaltisch':'Tisch '+t.no}</div></div>`;
+ const head=`<div class="sh-h">${LOGO('p',1)}<div><div class="sh-t">${esc(S.name)}</div><div class="sh-s">${bl?(t.blR?'Runde '+t.blR:'Runde: ______________'):esc(roundName(ri))} · ${modeName()}</div></div>${sheetQR(t,bl)}<div class="sh-no">${bl?(t.blNo?'Tisch '+t.blNo:'Tisch ____'):r.type==='finale'?'Finaltisch':'Tisch '+t.no}</div></div>`;
  const bon=schockOn();
  const cg=`<colgroup><col style="width:15mm">${t.players.map(()=>bon?'<col><col style="width:12mm">':'<col>').join('')}</colgroup>`;
  const cols=t.players.map(pid=>`<th${bl?' class="wn"':''}>${bl?'':esc(P(pid).name)}</th>${bon?'<th class="bz bh">⚡</th>':''}`).join('')+'</tr>';
@@ -1190,7 +1190,8 @@ async function scanNext(){const f=ui.scanQ&&ui.scanQ.shift();if(!f)return;const 
  if(t){ui.scanT=t.id;scanFile(f);return;}
  const r=S.rounds[viewIdx()];ui.scanF=f;
  modal(`<h3>📷 Kein QR-Code erkannt</h3><p class="hint">Welcher Tisch ist auf dem Foto?${rest?` Danach ${rest===1?'kommt noch 1 Zettel':'kommen noch '+rest+' Zettel'}.`:''}</p><div class="chips" style="margin-top:10px">${r.tables.map(x=>`<button class="chip ${tableReady(r,x)?'won':''}" onclick="closeModal();ui.scanT='${x.id}';scanFile(ui.scanF)">${isFinR(r)?'Finaltisch':'Tisch '+x.no}</button>`).join('')}</div><div class="row"><button class="btn ghost sm" onclick="ui.scanQ=[];closeModal()">Abbrechen</button>${rest?'<button class="btn ghost sm" onclick="closeModal();scanNext()">Überspringen</button>':''}</div>`);}
-const qrTid=s=>{try{const u=new URL(s);return u.searchParams.get('t')===TID?u.searchParams.get('tisch'):null;}catch(e){return null;}};
+const qrTid=s=>{try{const u=new URL(s),q=u.searchParams;if(q.get('t')!==TID)return null;if(q.get('tisch'))return q.get('tisch');const nr=q.get('nr');if(!nr)return null;
+ const r=q.get('r')?S.rounds[+q.get('r')-1]:cur();if(!r)return null;const t=nr==='F'?(isFinR(r)?r.tables[0]:null):r.tables.find(x=>String(x.no)===nr);return t?t.id:null;}catch(e){return null;}};
 let jsqrP=null;const loadJsQR=()=>jsqrP||(jsqrP=new Promise((ok,no)=>{if(window.jsQR)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=ok;s.onerror=()=>{jsqrP=null;no();};document.head.appendChild(s);}));
 async function qrTable(file){try{const bmp=await createImageBitmap(file);
  if('BarcodeDetector' in window){try{for(const x of await new BarcodeDetector({formats:['qr_code']}).detect(bmp)){const id=qrTid(x.rawValue);if(id)return id;}}catch(e){}}
@@ -1343,17 +1344,19 @@ function renderSignPrint(el){const g=ui.sg,nos=Array.from({length:g.n},(_,i)=>i+
  <div class="pages">${pages.map(p=>`<div class="page">${p}</div>`).join('')}</div>`;
  el.classList.add('show');}
 function openBlankPrint(){const s=S.settings;const n=Math.max(S.players.length,8);const per=Math.ceil(n/s.tableSize);const rounds=s.vorDurch||1;
- ui.bk=ui.bk||{n:per*rounds,cols:s.tableSize,rows:s.games,ko:false};ui.print='blank';renderPrint();}
-function bkStep(k,d,min,max){ui.bk[k]=Math.max(min,Math.min(max,ui.bk[k]+d));renderPrint();}
+ if(ui.bk&&ui.bk.R0==null)ui.bk=null;ui.bk=ui.bk||{R0:1,n:per*rounds,cols:s.tableSize,rows:s.games,ko:false,num:true,R:rounds,T:per};ui.print='blank';renderPrint();}
+function bkStep(k,d,min,max){ui.bk[k]=Math.max(min,Math.min(max,(+ui.bk[k]||0)+d));renderPrint();}
 function renderBlankPrint(el){const b=ui.bk;const ko=b.ko&&isDro();const fakeR={type:'vor',ko};const ids=Array.from({length:b.cols},(_,i)=>'_bl'+i);
- const mk=()=>({id:'_blank',no:0,players:ids,ko,games:Array.from({length:b.rows},newGame),max:b.cols,st:{},lives:{}});
- const hp=ko||b.rows<=11,sh=Array.from({length:b.n},()=>sheetHTML(fakeR,mk(),0,hp,true));const pages=[];
+ const mk=(R,N)=>({id:'_blank',no:0,players:ids,ko,games:Array.from({length:b.rows},newGame),max:b.cols,st:{},lives:{},blR:R,blNo:N});
+ const list=b.num?Array.from({length:b.R*b.T},(_,i)=>[Math.floor(i/b.T)+b.R0,i%b.T+1]):Array.from({length:b.n},()=>[0,0]);
+ const hp=ko||b.rows<=11,sh=list.map(([R,N])=>sheetHTML(fakeR,mk(R,N),0,hp,true));const pages=[];
  if(hp)for(let i=0;i<sh.length;i+=2)pages.push(sh[i]+(sh[i+1]?'<div class="cut"></div>'+sh[i+1]:''));else sh.forEach(x=>pages.push(x));
  const off=!(window.claude&&typeof window.claude.use==='function');const stp=(l,k,min,max)=>`<div class="num-in"><span>${l}</span><div><button onclick="bkStep('${k}',-1,${min},${max})">−</button><b>${b[k]}</b><button onclick="bkStep('${k}',1,${min},${max})">+</button></div></div>`;
  el.innerHTML=`<div class="ptb"><div class="th"><h3>🖨 Blanko-Zettel</h3><span class="badge">${pages.length} Seite${pages.length!==1?'n':''} A4</span></div>
- <p class="hint">Zettel ohne Namen zum Vorab-Drucken. Tischnummer, Runde und Namen schreiben die Spieler selbst drauf. Beim Scannen erkennt die App die Namen über die Auslosung – oder du tippst den Zettel ab.${off?'':' <b>Drucken geht nur in der Offline-Datei.</b>'}</p>
+ <p class="hint">Zettel ohne Namen zum Vorab-Drucken. ${b.num?'Runde und Tischnummer stehen schon drauf, die Namen schreiben die Spieler selbst ein.':'Tischnummer, Runde und Namen schreiben die Spieler selbst drauf.'} Beim Scannen erkennt die App die Namen über die Auslosung – oder du tippst den Zettel ab.${b.num&&PF&&TID?' Mit <b>QR-Code</b>: öffnet genau diesen Tisch dieser Runde, und beim Fotografieren erkennt die App den Tisch von selbst.':''}${off?'':' <b>Drucken geht nur in der Offline-Datei.</b>'}</p>
  ${isDro()?`<div class="seg" style="margin-top:10px"><button class="${!ko?'on':''}" onclick="ui.bk.ko=false;renderPrint()"><b>Vorrunde</b><small>Punkte 5/3/0</small></button><button class="${ko?'on':''}" onclick="ui.bk.ko=true;renderPrint()"><b>K.-o.-Runde</b><small>Leben abstreichen</small></button></div>`:''}
- <div class="grid2" style="margin-top:10px">${stp('Anzahl Zettel','n',1,200)}${stp('Spalten (Spieler)','cols',2,8)}${ko?'':stp(isPts()?'Zeilen (Hälften)':'Zeilen (Spiele)','rows',1,30)}</div>
+ <label><input type="checkbox" ${b.num?'checked':''} onchange="ui.bk.num=this.checked;renderPrint()"> Runde und Tischnummer vorab eindrucken${PF&&TID?' (mit QR-Code)':''}</label>
+ <div class="grid2" style="margin-top:10px">${b.num?stp('Runden','R',1,12)+stp('Ab Runde','R0',1,12)+stp('Tische pro Runde','T',1,40):stp('Anzahl Zettel','n',1,200)}${stp('Spalten (Spieler)','cols',2,8)}${ko?'':stp(isPts()?'Zeilen (Hälften)':'Zeilen (Spiele)','rows',1,30)}</div>
  <div class="row"><button class="btn" onclick="doPrint()">🖨 Drucken</button><button class="btn ghost" onclick="closePrint()">Schließen</button></div></div>
  <div class="pages">${pages.map(p=>`<div class="page">${p}</div>`).join('')}</div>`;el.classList.add('show');}
 
@@ -1386,7 +1389,7 @@ function koTable(r,t){const al=alive(t),done=al.length<=1,fin=isFinR(r);
 function koFooter(r){const ok=roundReady(r),fin=isFinR(r),open=r.tables.filter(t=>!tableReady(r,t)).length;
  return`<div class="foot">${ok?'':`<p class="hint c">Noch ${open} Tisch${open>1?'e':''} im K.-o. – Tisch antippen und Verlierer eintragen</p>`}<button class="btn big ${fin?'gold':''}" onclick="nextRound()">${fin?'🏆 Turnier abschließen':`🏆 Finalrunde starten (${r.tables.length} Tischsieger)`}</button></div>`;}
 function koSheetHTML(r,t,ri,hp,bl){const fin=isFinR(r);
- const head=`<div class="sh-h">${LOGO('p',1)}<div><div class="sh-t">${esc(S.name)}</div><div class="sh-s">${bl?'Runde: ______________':esc(roundName(ri))} · K.-o.</div></div>${sheetQR(t,bl)}<div class="sh-no">${bl?'Tisch ____':fin?'Finaltisch':'Tisch '+t.no}</div></div>`;
+ const head=`<div class="sh-h">${LOGO('p',1)}<div><div class="sh-t">${esc(S.name)}</div><div class="sh-s">${bl?(t.blR?'Runde '+t.blR:'Runde: ______________'):esc(roundName(ri))} · K.-o.</div></div>${sheetQR(t,bl)}<div class="sh-no">${bl?(t.blNo?'Tisch '+t.blNo:'Tisch ____'):fin?'Finaltisch':'Tisch '+t.no}</div></div>`;
  return`<div class="sheet ${hp?'hp':''}">${head}<table class="sh-g"><colgroup><col><col style="width:46mm"><col style="width:32mm"></colgroup><thead><tr><th style="text-align:left;padding-left:2mm;width:auto">Spieler</th><th>Leben (abstreichen)</th><th>Raus als Nr.</th></tr></thead>
  <tbody>${t.players.map(pid=>`<tr><td style="text-align:left;padding-left:3mm;font-weight:700;font-size:12pt">${bl?'':esc(P(pid).name)}</td><td style="font-size:16pt;text-align:center">${bl?'☐ <span style="color:#999">☐</span>':'☐ '.repeat((t.lives||{})[pid]||1)}</td><td></td></tr>`).join('')}</tbody></table>
  <div class="sh-i"><b>K.-o.:</b> Wer ein Spiel verliert, streicht ein Leben ab – ohne Leben muss man den Tisch verlassen. Unter „Raus als Nr.“ die Reihenfolge eintragen (1 = zuerst raus). Zwei Kästchen = Extraleben. ${fin?'Wer übrig bleibt, gewinnt das Turnier.':'Wer übrig bleibt, kommt in die Finalrunde.'}</div>
@@ -1443,7 +1446,7 @@ function confetti(){const c=document.getElementById('confetti'),x=c.getContext('
 
 /* ---------- Plattform: Konten, Turniere, Helfer, Zuschauer (Supabase) ---------- */
 const PFA=KEY.split(':')[0]+':auth';
-const pf={auth:(()=>{try{return JSON.parse(localStorage.getItem(PFA)||'null');}catch(e){return null;}})(),local:(()=>{try{return localStorage.getItem('schock-ohne-konto')==='1';}catch(e){return false;}})(),list:null,busy:false,err:'',rolle:null,view:null,join:PF?(QS.get('join')||''):'',goT:PF&&TID?(QS.get('tisch')||''):'',goNr:PF&&TID?(QS.get('nr')||''):'',joinInfo:null,poll:null,srev:-1};
+const pf={auth:(()=>{try{return JSON.parse(localStorage.getItem(PFA)||'null');}catch(e){return null;}})(),local:(()=>{try{return localStorage.getItem('schock-ohne-konto')==='1';}catch(e){return false;}})(),list:null,busy:false,err:'',rolle:null,view:null,join:PF?(QS.get('join')||''):'',goT:PF&&TID?(QS.get('tisch')||''):'',goNr:PF&&TID?(QS.get('nr')||''):'',goR:PF&&TID?(+QS.get('r')||0):0,joinInfo:null,poll:null,srev:-1};
 function pfSaveAuth(a){pf.auth=a;try{a?localStorage.setItem(PFA,JSON.stringify(a)):localStorage.removeItem(PFA);}catch(e){}}
 async function pfRaw(path,o){o=o||{};const h={apikey:PF.key,'Content-Type':'application/json'};h.Authorization='Bearer '+(o.token||PF.key);
  const r=await fetch(PF.url+path,{method:o.method||'POST',headers:h,body:o.body!==undefined?JSON.stringify(o.body):undefined,signal:o.signal,cache:'no-store'});
@@ -1476,7 +1479,7 @@ async function pfLogin(f,neu){const email=f.email.value.trim(),pw=f.pw.value;pf.
   const r=neu?await pfRaw('/auth/v1/signup',{body:{email,password}}):await pfRaw('/auth/v1/token?grant_type=password',{body:{email,password}});
   if(!r.ok)throw new Error(pfMsg(r.j,'Anmeldung fehlgeschlagen'));
   const s=r.j.access_token?r.j:r.j.session;if(!s||!s.access_token)throw new Error('Konto angelegt – bitte jetzt anmelden.');
-  pfSession(s);pf.busy=false;const nx=QS.get('next');if(nx&&/^\?t=[0-9a-f-]{36}(&(tisch|nr)=\w+)?$/.test(nx)){location.href=location.pathname+nx;return;}if(pf.join){render();const i=document.getElementById('pfjn');if(i)i.focus();return;}await pfLoad();}
+  pfSession(s);pf.busy=false;const nx=QS.get('next');if(nx&&/^\?t=[0-9a-f-]{36}(&(tisch|nr|r)=\w+){0,3}$/.test(nx)){location.href=location.pathname+nx;return;}if(pf.join){render();const i=document.getElementById('pfjn');if(i)i.focus();return;}await pfLoad();}
  catch(e){pf.busy=false;pf.err=/invalid login/i.test(e.message)?'E-Mail oder Passwort stimmt nicht.':/already registered/i.test(e.message)?'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.':e.message;render();}}
 async function pfLogout(){try{await pfRaw('/auth/v1/logout',{token:pf.auth&&pf.auth.at});}catch(e){}pfSaveAuth(null);pf.list=null;location.href=location.pathname;}
 async function pfLoad(){pf.err='';try{pf.list=await rpc('schock_liste');}catch(e){if(e.code==='auth'){pf.list=null;}else pf.err=e.message;}render();}
@@ -1561,7 +1564,7 @@ function pfDoc(viewer){return{
     if(e.code==='auth'){cloud.doc=null;pfNoAccess(true);return;}if(cloud.state!=='slow'){cloud.state='slow';updCloud();}wait=5000;}
    pf.poll=setTimeout(tick,wait);};tick();}};}
 // Link vom QR-Code eines Spielzettels (?t=…&tisch=…): nach dem ersten Abgleich direkt diesen Tisch öffnen
-function pfGoTable(){if(pf.goNr&&S.rounds.length){const r=cur(),nr=pf.goNr,x=nr==='F'?r.tables.find(()=>isFinR(r)):r.tables.find(t=>String(t.no)===nr);pf.goNr='';if(x)pf.goT=x.id;else{toast(nr==='F'?'Das Finale läuft noch nicht':'Diesen Tisch gibt es in der aktuellen Runde nicht');try{history.replaceState(null,'',location.pathname+'?t='+TID);}catch(e){}}}
+function pfGoTable(){if(pf.goNr&&S.rounds.length){const nr=pf.goNr;if(pf.goR&&!S.rounds[pf.goR-1]){toast('Runde '+pf.goR+' ist noch nicht ausgelost');pf.goNr='';pf.goR=0;try{history.replaceState(null,'',location.pathname+'?t='+TID);}catch(e){}return;}const r=pf.goR?S.rounds[pf.goR-1]:cur();pf.goR=0;const x=nr==='F'?r.tables.find(()=>isFinR(r)):r.tables.find(t=>String(t.no)===nr);pf.goNr='';if(x)pf.goT=x.id;else{toast(nr==='F'?'Das Finale läuft noch nicht':'Diesen Tisch gibt es in der aktuellen Runde nicht');try{history.replaceState(null,'',location.pathname+'?t='+TID);}catch(e){}}}
  if(!pf.goT)return;const t=findT(pf.goT);if(!t)return;pf.goT=null;ui.reveal=null;ui.tab='main';openT(t.id);
  try{history.replaceState(null,'',location.pathname+'?t='+TID);}catch(e){}}
 function pfNoAccess(login){modal(`<h3>${login?'🔑 Bitte anmelden':'🚫 Kein Zugriff'}</h3><p style="font-size:14px;line-height:1.5">${login?'Für dieses Turnier musst du angemeldet sein.':'Du gehörst nicht (mehr) zu diesem Turnier. Bitte die Turnierleitung um einen neuen Einladungslink.'}</p><div class="row"><button class="btn sm" onclick="location.href=location.pathname${login?"+'?next='+encodeURIComponent(location.search)":''}">${login?'Anmelden':'Zu meinen Turnieren'}</button></div>`);}
