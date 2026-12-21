@@ -904,7 +904,7 @@ function vRang(){if(!S.rounds.length)return`<div class="card"><p>Noch keine Erge
 function vRangG(){const list=gRank(),fin=S.phase==='done',sc=shortCounts();
  return`<div class="rhead"><div><small>${fin?'Endstand':'Zwischenstand nach '+S.rounds.length+' Runde'+(S.rounds.length>1?'n':'')}</small><h2>Gesamtwertung</h2></div></div>
  <div class="card"><table class="rank"><tr><th></th><th>Spieler</th><th class="v">Hä</th><th class="v">S</th><th class="v">Pkt</th></tr>
- ${list.map((x,i)=>{const pl=i>0&&same(list[i-1],x)?'':(i+1);const med=fin&&i<3?['🥇','🥈','🥉'][i]:pl;
+ ${list.map((x,i)=>{const pl=list.findIndex(y=>same(y,x))+1;const med=fin&&i<3?['🥇','🥈','🥉'][i]:pl;
   return`<tr><td class="p ${fin&&i<3?'medal':''}">${med}</td><td><div class="n">${esc(P(x.pid).name)}</div><div class="r">Runden: ${roundPts(x.pid).join(' · ')}${sc[x.pid]?` · ${sc[x.pid]}× kleiner Tisch`:''}${P(x.pid).out?' · abgemeldet':''}</div></td><td class="v">${x.g}</td><td class="v">${x.w}</td><td class="v"><b>${fz(x.p)}</b></td></tr>`;}).join('')}
  </table><p class="hint">Pkt = Punkte über alle Runden, S = gewonnene Hälften (erster Gleichstand-Entscheider), Hä = gespielte Hälften.</p></div>`;}
 function vDone(){const rk=finalOrder().map(id=>P(id).name);
@@ -1001,7 +1001,7 @@ function vBeamer(){const ph=S.phase,ri=S.rounds.length-1;
   if(pages&&pages.length>1){const pg=pages[(ui.bpage||0)%pages.length];
    body+=pg.rank?bRankPage(gr,cut,pg.from,pg.to):`<div class="bgrid" id="bgrid">${pg.tables.map(t=>bCard(r,t,r.tables.indexOf(t))).join('')}</div>`;}
   else{const grid=`<div class="bgrid" id="bgrid">${r.tables.map((t,ti)=>bCard(r,t,ti)).join('')}</div>`;
-   if(gr){body+=`<div class="bsplit">${grid}<div class="bside"><div class="bsh">${S.settings.fin?'Vorrunde':'Tabelle'}</div>${cut?`<div class="bsm" style="margin:-.3em 0 .5em;text-align:left">Top ${cut} kommen weiter</div>`:''}${gr.slice(0,14).map((x,i)=>`<div class="bsr ${cut&&i<cut?'in':''}"><b>${i>0&&same(gr[i-1],x)?'':i+1}</b><span>${esc(P(x.pid).name)}</span><i>${isPts()||isDro()?fz(x.p):x.l+' / '+x.h}</i></div>`).join('')}${gr.length>14?`<div class="bsm">+ ${gr.length-14} weitere</div>`:''}</div></div>`;}
+   if(gr){body+=`<div class="bsplit">${grid}<div class="bside"><div class="bsh">${S.settings.fin?'Vorrunde':'Tabelle'}</div>${cut?`<div class="bsm" style="margin:-.3em 0 .5em;text-align:left">Top ${cut} kommen weiter</div>`:''}${gr.slice(0,14).map((x,i)=>`<div class="bsr ${cut&&i<cut?'in':''}"><b>${gr.findIndex(y=>same(y,x))+1}</b><span>${esc(P(x.pid).name)}</span><i>${isPts()||isDro()?fz(x.p):x.l+' / '+x.h}</i></div>`).join('')}${gr.length>14?`<div class="bsm">+ ${gr.length-14} weitere</div>`:''}</div></div>`;}
    else body+=grid;}
   if(!ui.reveal&&S.last)body+=`<div class="btick"><b>${esc(S.last.where)}</b><span>${esc(S.last.txt)}</span></div>`;
   else if(!ui.reveal&&roundReady(r))body+=`<div class="btick"><span>${isFinR(r)?'🏆 Finale beendet – gleich ist Siegerehrung!':'✔ Runde beendet – gleich wird neu ausgelost'}</span></div>`;}
@@ -1198,21 +1198,44 @@ function phoneHelp(){if(PF&&TID){pfShare();return;}if(SRV.info){const url=locati
 /* ---------- Zettel scannen ---------- */
 function scanPick(){const r=S.rounds[viewIdx()];modal(`<h3>📷 Welchen Zettel scannst du?</h3>${PF&&TID?`<button class="btn" style="width:100%;margin:6px 0 4px" onclick="closeModal();scanAuto()">📷 Fotos aufnehmen – Tisch automatisch</button><p class="hint">Ein Foto pro Zettel, auch mehrere auf einmal. Die App erkennt den Tisch am QR-Code (nur auf Zetteln, die hier gedruckt wurden). Oder Tisch selbst wählen:</p>`:''}<p class="hint">${esc(shortRN(viewIdx()))}</p><div class="chips" style="margin-top:10px">${r.tables.map(t=>`<button class="chip ${tableReady(r,t)?'won':''}" onclick="closeModal();scanStart('${t.id}')">${isFinR(r)?'Finaltisch':'Tisch '+t.no}</button>`).join('')}</div><p class="hint">Zettel flach hinlegen, gutes Licht, von oben fotografieren – die ganze Tabelle muss drauf sein. Andere Runde? Oben den Reiter wählen.</p><div class="row"><button class="btn ghost sm" onclick="closeModal()">Abbrechen</button></div>`);}
 function scanAuto(){ui.scanQ=[];let inp=document.getElementById('scanmulti');if(!inp){inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;inp.id='scanmulti';inp.style.display='none';
- inp.onchange=()=>{const fs=[...(inp.files||[])];inp.value='';if(fs.length){ui.scanQ=fs;scanNext();}};document.body.appendChild(inp);}inp.click();}
-async function scanNext(){const f=ui.scanQ&&ui.scanQ.shift();if(!f)return;const rest=ui.scanQ.length;
- modal(`<h3>📷 Tisch wird erkannt …</h3><div class="spin"></div>`);const id=await qrTable(f),t=id&&findT(id);
- if(t){ui.scanT=t.id;scanFile(f);return;}
+ inp.onchange=()=>{const fs=[...(inp.files||[])];inp.value='';if(fs.length){ui.scanQ=fs.map(f=>({f}));scanNext();}};document.body.appendChild(inp);}inp.click();}
+async function scanNext(){let it=ui.scanQ&&ui.scanQ.shift();if(!it)return;
+ if(it.tid){const t=findT(it.tid);if(t){ui.scanT=t.id;ui.scanMany=it.many;scanFile(it.f);return;}return scanNext();}
+ const f=it.f||it,rest=ui.scanQ.length;
+ modal(`<h3>📷 Tisch wird erkannt …</h3><p class="hint">Der QR-Code auf dem Zettel wird gesucht.</p><div class="spin"></div>`);let ids=(await qrScan(f)).filter(id=>findT(id));
+ if(!ids.length&&ui.sample){modal(`<h3>📷 Tisch wird erkannt …</h3><p class="hint">Kein QR-Code gefunden – die Tischnummer wird vom Zettel gelesen.</p><div class="spin"></div>`);ids=await aiTables(f);}
+ if(ids.length){ui.scanQ.unshift(...ids.map(id=>({f,tid:id,many:ids.length>1})));if(ids.length>1)toast(ids.length+' Zettel auf dem Foto erkannt – werden nacheinander gelesen');return scanNext();}
  const r=S.rounds[viewIdx()];ui.scanF=f;
- modal(`<h3>📷 Kein QR-Code erkannt</h3><p class="hint">Welcher Tisch ist auf dem Foto?${rest?` Danach ${rest===1?'kommt noch 1 Zettel':'kommen noch '+rest+' Zettel'}.`:''}</p><div class="chips" style="margin-top:10px">${r.tables.map(x=>`<button class="chip ${tableReady(r,x)?'won':''}" onclick="closeModal();ui.scanT='${x.id}';scanFile(ui.scanF)">${isFinR(r)?'Finaltisch':'Tisch '+x.no}</button>`).join('')}</div><div class="row"><button class="btn ghost sm" onclick="ui.scanQ=[];closeModal()">Abbrechen</button>${rest?'<button class="btn ghost sm" onclick="closeModal();scanNext()">Überspringen</button>':''}</div>`);}
+ modal(`<h3>📷 Kein QR-Code erkannt</h3><p class="hint">Welcher Tisch ist auf dem Foto?${rest?` Danach ${rest===1?'kommt noch 1 Zettel':'kommen noch '+rest+' Zettel'}.`:''}</p><div class="chips" style="margin-top:10px">${r.tables.map(x=>`<button class="chip ${tableReady(r,x)?'won':''}" onclick="closeModal();ui.scanT='${x.id}';ui.scanMany=false;scanFile(ui.scanF)">${isFinR(r)?'Finaltisch':'Tisch '+x.no}</button>`).join('')}</div><div class="row"><button class="btn ghost sm" onclick="ui.scanQ=[];closeModal()">Abbrechen</button>${rest?'<button class="btn ghost sm" onclick="closeModal();scanNext()">Überspringen</button>':''}</div>`);}
 const qrTid=s=>{try{const u=new URL(s),q=u.searchParams;if(q.get('t')!==TID)return null;if(q.get('tisch'))return q.get('tisch');const nr=q.get('nr');if(!nr)return null;
  const r=q.get('r')?S.rounds[+q.get('r')-1]:cur();if(!r)return null;const t=nr==='F'?(isFinR(r)?r.tables[0]:null):r.tables.find(x=>String(x.no)===nr);return t?t.id:null;}catch(e){return null;}};
 let jsqrP=null;const loadJsQR=()=>jsqrP||(jsqrP=new Promise((ok,no)=>{if(window.jsQR)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=ok;s.onerror=()=>{jsqrP=null;no();};document.head.appendChild(s);}));
-async function qrTable(file){try{const bmp=await createImageBitmap(file);
- if('BarcodeDetector' in window){try{for(const x of await new BarcodeDetector({formats:['qr_code']}).detect(bmp)){const id=qrTid(x.rawValue);if(id)return id;}}catch(e){}}
- await loadJsQR();for(const px of [2000,3000,1200]){const sc=Math.min(1,px/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
-  const x=c.getContext('2d');x.drawImage(bmp,0,0,c.width,c.height);const q=window.jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);const id=q&&qrTid(q.data);if(id)return id;}}catch(e){}return null;}
-function scanStart(tid){ui.scanT=tid;let inp=document.getElementById('scanin');if(!inp){inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.id='scanin';inp.style.display='none';inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.value='';if(f)scanFile(f);};document.body.appendChild(inp);}inp.click();}
-async function shrink(file){try{const bmp=await createImageBitmap(file);const sc=Math.min(1,1900/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.88));}catch(e){return file;}}
+async function qrScan(file){const found=[];const add=id=>{if(id&&!found.includes(id))found.push(id);};
+ try{const img=await loadImg(file),W=img.width,H=img.height;
+  if('BarcodeDetector' in window){try{for(const x of await new BarcodeDetector({formats:['qr_code']}).detect(img))add(qrTid(x.rawValue));}catch(e){}if(found.length)return found;}
+  await loadJsQR();const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+  const tryR=(fx,fy,fw,fh,px)=>{const sw=W*fw,sh=H*fh,sc=Math.min(1,px/Math.max(sw,sh));c.width=Math.max(1,Math.round(sw*sc));c.height=Math.max(1,Math.round(sh*sc));
+   x.drawImage(img,W*fx,H*fy,sw,sh,0,0,c.width,c.height);let hit=false;
+   // gefundenen Code weiß übermalen und weitersuchen – so werden auch 2 Zettel auf einem Foto gefunden
+   for(let k=0;k<3;k++){const q=window.jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(!q)break;hit=true;add(qrTid(q.data));
+    const L=q.location,pts=[L.topLeftCorner,L.topRightCorner,L.bottomRightCorner,L.bottomLeftCorner],cx=pts.reduce((a,p)=>a+p.x,0)/4,cy=pts.reduce((a,p)=>a+p.y,0)/4;
+    x.fillStyle='#fff';x.beginPath();pts.forEach((p,i)=>{const X=cx+(p.x-cx)*1.35,Y=cy+(p.y-cy)*1.35;i?x.lineTo(X,Y):x.moveTo(X,Y);});x.closePath();x.fill();}
+   return hit;};
+  for(const px of [2000,1200,2800])if(tryR(0,0,1,1,px))break;
+  if(found.length)return found;
+  // überlappende Streifen (oben/Mitte/unten bzw. links/Mitte/rechts) – zwei Zettel auf einem Blatt, Code nahe der Schnittkante
+  const strips=[[0,0,1,.45],[0,.3,1,.45],[0,.55,1,.45],[0,0,.45,1],[.3,0,.45,1],[.55,0,.45,1],[0,0,1,.6],[0,.4,1,.6]];
+  for(const r of strips){if(found.length>=2)break;for(const px of [1800,1100])if(tryR(...r,px))break;}
+  if(!found.length){for(let i=0;i<3;i++)for(let j=0;j<3;j++){if(found.length)break;for(const px of [1400,800])if(tryR(j*.3,i*.3,.4,.4,px))break;}}
+ }catch(e){}return found;}
+async function aiTables(file){if(!ui.sample)return[];try{const img=await shrink(file),r=S.rounds[viewIdx()];
+ const res=await ui.sample('Auf dem Foto sind ein oder zwei Spielzettel eines Schock-Turniers. Oben rechts steht auf jedem Zettel groß in einem Kasten die Tischnummer, z. B. „Tisch 3“ oder „Finaltisch“. Antworte NUR mit JSON: {"tische":[3]} – je Zettel die Zahl, für „Finaltisch“ "F". Unleserlich: {"tische":[]}.',{images:[img],modelTier:'complex'});
+ const j=pickJSON(res&&res.text);return(Array.isArray(j.tische)?j.tische:[]).map(n=>String(n)==='F'?(isFinR(r)?r.tables[0]:null):r.tables.find(t=>t.no===+n)).filter(Boolean).map(t=>t.id).filter((v,i,a)=>a.indexOf(v)===i);}catch(e){return[];}}
+async function qrTable(file){return(await qrScan(file))[0]||null;}
+function scanStart(tid){ui.scanT=tid;ui.scanMany=false;let inp=document.getElementById('scanin');if(!inp){inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.id='scanin';inp.style.display='none';inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.value='';if(f)scanFile(f);};document.body.appendChild(inp);}inp.click();}
+async function loadImg(file){try{return await createImageBitmap(file,{imageOrientation:'from-image'});}catch(e){}
+ return await new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im);};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('Bild nicht lesbar'));};im.src=u;});}
+async function shrink(file){try{const bmp=await loadImg(file);const sc=Math.min(1,1900/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.88));}catch(e){return file;}}
 async function scanFile(file){const t=findT(ui.scanT);if(!t||!ui.sample)return;const ctl=new AbortController();ui.scanCtl=ctl;
  modal(`<h3>📷 Zettel wird gelesen …</h3><p class="hint">${esc(tLabel(t))} · Die Handschrift wird gelesen. Das dauert meist 10–40 Sekunden.</p><div class="spin"></div><div class="row"><button class="btn ghost sm" onclick="ui.scanCtl&&ui.scanCtl.abort();closeModal()">Abbrechen</button></div>`);
  try{const img=await shrink(file);const res=await askSheet(t,img,ctl.signal);if(ctl.signal.aborted)return;ui.sd=draftFromScan(t,res);scanReview();}
@@ -1223,7 +1246,8 @@ function sheetPrompt(t){const pts=isPts(),dro=isDro(),n=t.players.length,mx=tmax
   :dro?'Jede Zelle enthält Punkte: 0 (Verlierer), 3 (hat den Endkampf mitgespielt) oder 5. Pro Zeile genau eine 0 und höchstens eine 3.'
   :'Jede Zelle enthält Striche ( | ) für verlorene Hälften (0, 1 oder 2) und evtl. ein Kreuz ( X ) für das verlorene Spiel; pro Zeile insgesamt 2 Striche und 1 Kreuz. Schreibe jede Zelle als Text aus | und x, z. B. "", "|", "||", "|x" oder "||x".';
  const bz=bon?' Rechts neben jeder Spieler-Spalte gibt es eine schmale Spalte mit Blitz-Symbol für Schock-Punkte (1 oder 2, meist leer) – das ist KEINE eigene Spieler-Spalte, sondern gehört zum Spieler links daneben.':'';
- return`Du liest von einem Foto einen ausgefüllten Spielzettel eines Schock-Turniers (Würfelspiel).
+ return`Du liest von einem Foto einen ausgefüllten Spielzettel eines Schock-Turniers (Würfelspiel).${ui.scanMany?`
+Auf dem Foto sind MEHRERE Zettel. Lies NUR den Zettel, auf dem oben rechts „${isFinR(roundOf(t))?'Finaltisch':'Tisch '+t.no}“ steht, und ignoriere alle anderen.`:''}
 Die Tabelle hat eine Zeile pro ${W()} (nummeriert 1, 2, 3 …) und eine Spalte pro Spieler. Die Spielernamen stehen in den Spaltenköpfen – gedruckt oder von Hand geschrieben; manche Spalten können leer sein.
 An diesem Tisch sitzen laut Auslosung genau diese ${n} Spieler (die Reihenfolge auf dem Zettel kann abweichen): ${names.join(', ')}.
 Gehe die Spalten von links nach rechts durch: "name" = was im Spaltenkopf steht (so wie du es liest), "match" = welcher der genannten Spieler das ist (genau so geschrieben wie oben) oder null, wenn unklar.
@@ -1445,7 +1469,7 @@ function bPageDots(){if(!ui.beamer||ui.reveal||S.phase!=='play'||!cur())return''
  return`<div class="bdots">${pg.map((p,i)=>`<i class="${i===c?'on':''}">${p.rank?'☰':i+1}</i>`).join('')}</div>`;}
 function bRankPage(gr,cut,from,to){const pts=isPts()||isDro();
  return`<div class="brp"><div class="brph"><span>${S.settings.fin?'Vorrunden-Tabelle':'Tabelle'}${gr.length>30?` · Platz ${from+1}–${to}`:''}</span>${cut?`<small>Grün = Top ${cut} kommen weiter${S.settings.end&&S.settings.endF==='ko'?` · ❤️ = Extraleben (Platz 1–${S.settings.xl})`:''}</small>`:''}</div>
- <div class="brank" id="brank">${gr.slice(from,to).map((x,j)=>{const i=from+j,pl=gr.findIndex(y=>same(y,x))+1;const xl=S.settings.fin&&S.settings.end&&S.settings.endF==='ko'&&1+gr.filter(y=>cmpCore(y,x)<0).length<=S.settings.xl;return`<div class="bri ${cut&&i<cut?'in':''}"><b>${i>0&&same(gr[i-1],x)?'':pl}</b><span>${esc(P(x.pid).name)}${xl?' <em>❤️</em>':''}</span><i>${pts?fz(x.p):x.l+' / '+x.h}</i></div>`;}).join('')}</div></div>`;}
+ <div class="brank" id="brank">${gr.slice(from,to).map((x,j)=>{const i=from+j,pl=gr.findIndex(y=>same(y,x))+1;const xl=S.settings.fin&&S.settings.end&&S.settings.endF==='ko'&&1+gr.filter(y=>cmpCore(y,x)<0).length<=S.settings.xl;return`<div class="bri ${cut&&i<cut?'in':''}"><b>${pl}</b><span>${esc(P(x.pid).name)}${xl?' <em>❤️</em>':''}</span><i>${pts?fz(x.p):x.l+' / '+x.h}</i></div>`;}).join('')}</div></div>`;}
 function shortName(pid){const n=P(pid).name;if(n.length<=10)return n;const pa=n.trim().split(/\s+/);if(pa.length<2)return n;const sh=pa[0]+' '+pa[pa.length-1][0]+'.';
  const clash=S.players.some(p=>p.id!==pid&&(()=>{const q=p.name.trim().split(/\s+/);return q.length>1&&q[0]+' '+q[q.length-1][0]+'.'===sh;})());return clash?n:sh;}
 setInterval(()=>{if(!ui.beamer||ui.reveal||S.phase!=='play')return;if(!document.getElementById('bgrid')&&!document.getElementById('brank'))return;const r=cur(),gr=multi(r)?vorRank():null,pg=bPages(r,gr);if(!pg||pg.length<2)return;
