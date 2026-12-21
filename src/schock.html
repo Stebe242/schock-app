@@ -481,7 +481,7 @@ function migrate(s){const o=s.settings||{};if(o.wert)return;const m=o.mode||'kla
  else if(m==='gesamt'){Object.assign(n,{wert:'platz',vorDurch:o.rounds||3,vorCut:'gesamt',end:false,fin:false,schock:o.bonus?'zaehlt':'aus'});(s.rounds||[]).forEach((r,i)=>{if(!r.dg)r.dg=i+1;});}
  else Object.assign(n,{wert:m==='punkte'?'platz':'verl',vorCut:(o.vorDurch||1)>1?'gesamt':'tisch',end:true,endF:'tisch',endGames:o.games,fin:true,finF:'spiele',schock:m==='punkte'&&o.bonus?'zaehlt':'aus'});
  s.settings={...o,...n};}
-function parse(raw){try{const s=JSON.parse(raw);if(s&&Array.isArray(s.players)&&Array.isArray(s.rounds)){migrate(s);s.settings={...DEF,...s.settings};return s;}}catch(e){}return null;}
+function parse(raw){try{const s=JSON.parse(raw);if(s&&Array.isArray(s.players)&&Array.isArray(s.rounds)){migrate(s);if(s.settings&&s.settings.fair===undefined&&s.rounds.length)s.settings.fair=false;s.settings={...DEF,...s.settings};return s;}}catch(e){}return null;}
 function readStore(){try{return localStorage.getItem(KEY);}catch(e){return null;}}
 let lastRaw=readStore();
 let S=parse(lastRaw)||fresh();
@@ -512,19 +512,25 @@ function gameDone(g,t){return isPts()?(g.o||[]).length===t.players.length:!!game
 const gamesDone=t=>t.q?t.games.length:t.games.filter(g=>gameDone(g,t)).length;
 const act=()=>S.players.filter(p=>!p.out);
 const tmax=t=>t.max||t.players.length;
+// Platzierung: Punkte je Platz. Mit „Kleine Tische ausgleichen“ (Standard) werden die Punkte an kleineren Tischen anteilig von
+// der Höchstpunktzahl bis 1 verteilt – so ist der Schnitt an jedem Tisch gleich (4er-Tisch 4-3-2-1, 3er-Tisch 4-2,5-1).
+const fairOn=()=>S.settings.fair!==false;
+function ptAt(t,k){const M=tmax(t),n=t.players.length;if(!fairOn()||n>=M||n<2)return M-k;return Math.round((1+(M-1)*(n-1-k)/(n-1))*2)/2;}
+const ptList=t=>Array.from({length:t.players.length},(_,k)=>ptAt(t,k));
+const fz=v=>String(Math.round(v*100)/100).replace('.',',');
 const newGame=()=>isPts()?{o:[]}:{h1:null,h2:null,f:null};
 function cmpCore(a,b){if(isPts())return b.p-a.p||b.w-a.w;if(isDro())return b.p-a.p||a.l-b.l;return a.l-b.l||(schockCounts()?(b.sb||0)-(a.sb||0):0)||a.h-b.h;}
 function ranking(t){if(t.ko){const lost={};(t.ev||[]).forEach(e=>lost[e.pid]=(lost[e.pid]||0)+1);return koOrder(t).map((x,i)=>({pid:x.pid,l:lost[x.pid]||0,h:0,p:0,w:0,sb:0,s:0,i,ko:x.out}));}
  const pts=isPts(),dro=isDro(),cnt=schockCounts(),m={},mx=tmax(t);t.players.forEach((pid,i)=>m[pid]={pid,l:0,h:0,p:0,w:0,sb:0,s:t.st[pid]||0,i});
  if(t.q)t.players.forEach(pid=>{const v=t.q[pid]||{};m[pid].sb=+v.c||0;if(pts){m[pid].p=+v.a||0;m[pid].w=+v.b||0;}else if(dro){m[pid].p=+v.a||0;m[pid].l=+v.b||0;}else{m[pid].l=+v.a||0;m[pid].h=+v.b||0;}});
  else t.games.forEach(g=>{if(!gameDone(g,t))return;
-  if(pts)g.o.forEach((pid,k)=>{if(m[pid]){m[pid].p+=mx-k;if(k===0)m[pid].w++;}});
+  if(pts)g.o.forEach((pid,k)=>{if(m[pid]){m[pid].p+=ptAt(t,k);if(k===0)m[pid].w++;}});
   else{if(m[g.h1])m[g.h1].h++;if(m[g.h2])m[g.h2].h++;const L=gameLoser(g);if(m[L])m[L].l++;if(dro)t.players.forEach(pid=>{m[pid].p+=droPt(g,pid);});}
   bonusOf(g).forEach(([pid,v])=>{if(m[pid]){m[pid].sb+=v;if(cnt&&(pts||dro))m[pid].p+=v;}});});
  return Object.values(m).sort((a,b)=>cmpCore(a,b)||b.s-a.s||a.i-b.i);}
 const prim=(a,b)=>cmpCore(a,b)===0;
 const same=(a,b)=>prim(a,b)&&a.s===b.s;
-const vals=x=>isPts()?[x.p,x.w]:isDro()?[x.p,x.l]:[x.l,x.h];
+const vals=x=>isPts()?[fz(x.p),x.w]:isDro()?[x.p,x.l]:[x.l,x.h];
 const valHead=()=>isPts()?['Pkt','S']:isDro()?['Pkt','V']:['V','H'];
 const multi=r=>!!(r&&r.dg);
 function adv(r,t){if(isGes()||multi(r))return t.players.length;return r.type==='finale'?t.players.length:Math.min(S.settings.advance,t.players.length-1);}
@@ -537,7 +543,7 @@ function roundName(ri){const r=S.rounds[ri];if(!r)return'';if(r.type==='zw')retu
 function totals(pid,rs){let l=0,h=0,g=0,p=0,w=0,sb=0,aus=0,nat=0;const cnt=schockCounts(),on=schockOn();(rs||S.rounds).forEach(r=>r.tables.forEach(t=>{if(t.ko||!t.players.includes(pid))return;const mx=tmax(t);
  if(t.q){const v=t.q[pid]||{};g+=t.games.length;sb+=+v.c||0;if(isPts()){p+=+v.a||0;w+=+v.b||0;}else if(isDro()){p+=+v.a||0;l+=+v.b||0;}else{l+=+v.a||0;h+=+v.b||0;}return;}
  t.games.forEach(x=>{if(!gameDone(x,t))return;g++;
-  if(isPts()){const k=x.o.indexOf(pid);if(k>=0){p+=mx-k;if(k===0)w++;}}
+  if(isPts()){const k=x.o.indexOf(pid);if(k>=0){p+=ptAt(t,k);if(k===0)w++;}}
   else{if(gameLoser(x)===pid)l++;if(x.h1===pid)h++;if(x.h2===pid)h++;if(isDro())p+=droPt(x,pid);}
   const bv=on?(x.b||{})[pid]:0;if(bv===1||bv===2){sb+=bv;if(bv===1)aus++;else nat++;if(cnt&&(isPts()||isDro()))p+=bv;}});}));
  return{l,h,g,p,w,sb,aus,nat};}
@@ -559,9 +565,17 @@ function vorQualified(){if(S.settings.tieExpand)return droQualified();return vor
 function vTies(){const rk=vorRank().filter(x=>!P(x.pid).out);
  if(!S.settings.fin){const out=[],seen=new Set();[1,2,3].forEach(c=>{if(c>=rk.length||!same(rk[c-1],rk[c]))return;const g=rk.filter(x=>same(x,rk[c])).map(x=>x.pid),k=g.join();if(!seen.has(k)){seen.add(k);out.push(g);}});return out;}
  if(S.settings.tieExpand)return[];const c=vorCut();if(c>=rk.length||!same(rk[c-1],rk[c]))return[];return[rk.filter(x=>same(x,rk[c])).map(x=>x.pid)];}
-function roundPts(pid){return S.rounds.map(r=>{let p=0;r.tables.forEach(t=>{if(!t.players.includes(pid))return;const mx=tmax(t);if(t.q){p+=+(t.q[pid]||{}).a||0;return;}t.games.forEach(g=>{if(gameDone(g,t)){const k=g.o.indexOf(pid);if(k>=0)p+=mx-k;bonusOf(g).forEach(([q,v])=>{if(q===pid)p+=v;});}});});return p;});}
+function roundPts(pid){return S.rounds.map(r=>{let p=0;r.tables.forEach(t=>{if(!t.players.includes(pid))return;const mx=tmax(t);if(t.q){p+=+(t.q[pid]||{}).a||0;return;}t.games.forEach(g=>{if(gameDone(g,t)){const k=g.o.indexOf(pid);if(k>=0)p+=ptAt(t,k);bonusOf(g).forEach(([q,v])=>{if(q===pid)p+=v;});}});});return p;});}
+// Podestplätze, die nicht am Finaltisch entschieden werden (z. B. Finale mit 2 Spielern → Platz 3 aus der Runde davor):
+// gleiche Platzierung am Tisch und gleiche Ergebnisse je Spiel = Gleichstand → Stechen statt Zufall der Eintragsreihenfolge.
+function podTies(){const st=standings(),pst=S.pst||{},out=[],seen=new Set();
+ for(let i=0;i<3&&i+1<st.length;i++){const a=st[i],b=st[i+1];if(!a.grp||a.grp!==b.grp||cmpCore(a.cv,b.cv)!==0||(pst[a.pid]||0)!==(pst[b.pid]||0))continue;
+  const g=st.filter(x=>x.grp===a.grp&&cmpCore(x.cv,a.cv)===0&&(pst[x.pid]||0)===(pst[a.pid]||0)).map(x=>x.pid),k=g.join();if(!seen.has(k)){seen.add(k);out.push({g,pl:st.findIndex(x=>x.pid===g[0])+1});}}return out;}
+function podBox(){const pt=podTies();if(!pt.length)return false;
+ modal(`<h3>⚔️ Stechen um ${pt[0].pl}. Platz</h3><p style="font-size:14px;line-height:1.5">Gleich gut ausgeschieden – gleicher Platz am Tisch und gleiche Ergebnisse. Würfelt es aus und tippt an, wer das Stechen gewinnt:</p><div class="chips" style="margin:10px 0">${pt[0].g.map(pid=>`<button class="chip" onclick="pStechen('${pid}')">${esc(P(pid).name)}</button>`).join('')}</div><div class="row"><button class="btn ghost sm" onclick="closeModal()">Später</button></div>`);return true;}
+function pStechen(pid){const g=podTies().find(x=>x.g.includes(pid));if(!g)return;S.pst=S.pst||{};S.pst[pid]=Math.max(0,...g.g.map(id=>S.pst[id]||0))+1;closeModal();render();if(!podBox())nextRound();}
 function finalOrder(){return standings().map(x=>x.pid);}
-function scheme(sizes){const mx=Math.max(...sizes);return [...new Set(sizes)].sort((a,b)=>b-a).map(z=>`${z}er-Tisch: ${Array.from({length:z},(_,k)=>mx-k).join('-')}`).join(' · ');}
+function scheme(sizes){const mx=Math.max(...sizes);return [...new Set(sizes)].sort((a,b)=>b-a).map(z=>`${z}er-Tisch: ${ptList({players:{length:z},max:mx}).map(fz).join('-')}`).join(' · ');}
 
 /* ---------- Aktionen ---------- */
 function addPlayers(txt){const names=String(txt||'').split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean);let dup=0,add=0;
@@ -584,7 +598,7 @@ function sw(on,fn,label,sub){return`<button class="swt ${on?'on':''}" onclick="$
 function segC(k,opts){return`<div class="seg ${opts.length===3?'seg3':''}">${opts.map(([v,a,b])=>`<button class="${S.settings[k]===v?'on':''}" onclick="cfg('${k}','${v}')"><b>${a}</b>${b?`<small>${b}</small>`:''}</button>`).join('')}</div>`;}
 function setupCfg(){const s=S.settings,pts=isPts(),W1=pts?'Hälften':'Spiele';
  return`<div class="lbl">Vorlagen</div><div class="chips">${[['kneipe','🍺 Kneipe klassisch'],['drover','🏆 Drover-System'],['schnell','⚡ Schnell: Vorrunde + Finale'],['liga','📋 Nur Vorrunde']].map(([k,l])=>`<button class="chip" onclick="preset('${k}')">${l}</button>`).join('')}</div>
- <div class="stage"><div class="sth">① Wertung</div>${segC('wert',[['verl','Verlorene Spiele','2 Hälften + Endkampf'],['dro','5 / 3 / 0','Punkte je Spiel'],['platz','Platzierung','1 Hälfte, Punkte je Platz']])}</div>
+ <div class="stage"><div class="sth">① Wertung</div>${segC('wert',[['verl','Verlorene Spiele','2 Hälften + Endkampf'],['dro','5 / 3 / 0','Punkte je Spiel'],['platz','Platzierung','1 Hälfte, Punkte je Platz']])}${s.wert==='platz'?sw(fairOn(),`cfg('fair',${!fairOn()})`,'Kleine Tische ausgleichen',fairOn()?'Punkte anteilig, z. B. 3er-Tisch 4 – 2,5 – 1':'3er-Tisch 4 – 3 – 2: kleine Tische im Vorteil'):''}</div>
  <div class="stage"><div class="sth">② Vorrunde</div><div class="grid2">${num('Spieler pro Tisch','tableSize',3,8)}${num('Spielrunden','vorDurch',1,10)}${num(W1+(s.vorDurch>1?' je Spielrunde':' pro Tisch'),'games',1,40)}
  ${s.fin&&s.vorDurch===1?`<div class="num-in"><span>Weiter kommen</span><div class="mini">${['tisch','gesamt'].map(v=>`<button class="${s.vorCut===v?'on':''}" onclick="cfg('vorCut','${v}')">${v==='tisch'?'je Tisch':'Gesamt'}</button>`).join('')}</div></div>`:''}
  ${s.fin?(s.vorDurch===1&&s.vorCut==='tisch'?num('Weiter pro Tisch','advance',1,7):num(s.end?'Weiter in Endrunde':'Plätze im Finale','vorAdv',2,64)):''}</div>
@@ -636,7 +650,7 @@ function nextRound(force){const r=cur(),s=S.settings;
  if(multi(r)){if(vTies().length)return;if(!s.fin){finish();return;}afterVor(vorQualified());return;}
  if(r.type==='vor'){afterVor(qualified(r));return;}
  if(r.type==='zr'){toFinal(r.tables.map(t=>alive(t)[0]).filter(Boolean));return;}
- if(isFinR(r)){finish();return;}
+ if(isFinR(r)){if(podBox())return;finish();return;}
  const q=qualified(r);if(q.length<=s.finalSize){toFinal(q);return;}makeRound(q,'zw');scrollTo(0,0);}
 let revTimer=null;
 function startReveal(r){ui.reveal={n:0,total:r.tables.reduce((a,t)=>a+t.players.length,0),t:r.tables.length};tick();}
@@ -696,7 +710,7 @@ function sheetHTML(r,t,ri,hp,bl){if(t.ko)return koSheetHTML(r,t,ri,hp,bl);const 
  const rows=Array.from({length:G},(_,i)=>`<tr><th>${i+1}</th>${empty}</tr>`).join('');
  const foot=bon&&pts?`<tr><th>Summe</th>${empty}</tr><tr class="tot"><th>Gesamt</th>${t.players.map(()=>'<td colspan="2"></td>').join('')}</tr><tr class="tot"><th>Siege</th>${t.players.map(()=>'<td colspan="2"></td>').join('')}</tr>`:pts?`<tr><th>Summe</th>${empty}</tr><tr><th>Siege</th>${empty}</tr>`:isDro()?`<tr><th>Punkte</th>${empty}</tr><tr><th>Spiele verl.</th>${empty}</tr>`:`<tr><th>Spiele verl.</th>${empty}</tr><tr><th>Hälften verl.</th>${empty}</tr>`;
  const bz=bon?` <b>⚡-Spalte:</b> Schock aus = 1, aus der Natur = 2${schockCounts()?' (zählt zur Wertung)':' (nur für den Schockkönig)'}.`:'';
- const info=pts?`<b>Pro Hälfte die Punkte eintragen:</b> ${Array.from({length:n},(_,k)=>`${k+1}. Platz = ${mx-k}`).join(' · ')}.${bz}${bon?` Unten „Summe“ je Spalte, dann „Gesamt“ = Punkte${schockCounts()?' + ⚡':''}.`:''} <b>Siege</b> = Anzahl 1. Plätze. Gleichstand: mehr gewonnene Hälften, dann Stechen.`
+ const info=pts?`<b>Pro Hälfte die Punkte eintragen:</b> ${ptList(t).map((v,k)=>`${k+1}. Platz = ${fz(v)}`).join(' · ')}.${bz}${bon?` Unten „Summe“ je Spalte, dann „Gesamt“ = Punkte${schockCounts()?' + ⚡':''}.`:''} <b>Siege</b> = Anzahl 1. Plätze. Gleichstand: mehr gewonnene Hälften, dann Stechen.`
   :isDro()?`<b>Pro Spiel die Punkte eintragen:</b> Verlierer des Spiels = 0, wer den Endkampf mitgespielt hat = 3, alle anderen = 5. Wer beide Hälften verliert, verliert direkt: dann 0 für ihn und 5 für alle anderen. Unten die Punkte zusammenzählen und die verlorenen Spiele (Anzahl 0er).${bz}`
   :`<b>Pro Spiel:</b> verlorene Hälfte = Strich ( | ), verlorenes Spiel = Kreuz ( ✕ ). Wer beide Hälften verliert, verliert die Ganze ( | | ✕ ). Weniger verlorene Spiele = besser, dann weniger Hälften, dann Stechen.${bz}`;
  return`<div class="sheet ${hp?'hp':''}">${head}<table class="sh-g">${cg}<thead><tr><th>${bl?'Name':pts?'Hälfte':'Spiel'}</th>${cols}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table>
@@ -738,7 +752,7 @@ function importData(){modal(`<h3>Turnier wiederherstellen</h3><p class="hint">Ge
 function doImport(){const o=parse(document.getElementById('imp').value);if(!o){toast('Das sieht nicht nach einer Turnier-Sicherung aus');return;}
  S=o;ui={...ui,tab:'main',table:null,reveal:null,open:{}};closeModal();render();toast('Turnier geladen');}
 function rules(){const s=S.settings,W1=isPts()?'Hälfte':'Spiel';
- const w=isPts()?`<li><b>Wertung – Platzierung je Hälfte:</b> Gespielt wird immer nur eine Hälfte; danach wird die Reihenfolge eingetragen. Der Gewinner bekommt so viele Punkte, wie am größten Tisch der Runde Spieler sitzen, jeder weitere Platz einen weniger; an kleineren Tischen fallen die niedrigsten Punkte weg. Gleichstand: mehr gewonnene Hälften, dann Stechen.</li>`
+ const w=isPts()?`<li><b>Wertung – Platzierung je Hälfte:</b> Gespielt wird immer nur eine Hälfte; danach wird die Reihenfolge eingetragen. Der Gewinner bekommt so viele Punkte, wie am größten Tisch der Runde Spieler sitzen, jeder weitere Platz einen weniger.${fairOn()?' An kleineren Tischen werden die Punkte anteilig bis 1 verteilt (z. B. 3er-Tisch neben 4er-Tischen: 4 – 2,5 – 1), damit kein Tisch im Vorteil ist.':' An kleineren Tischen fallen die niedrigsten Punkte weg.'} Gleichstand: mehr gewonnene Hälften, dann Stechen.</li>`
   :isDro()?`<li><b>Wertung – 5/3/0:</b> Ein Spiel hat zwei Hälften, die Hälften-Verlierer spielen den Endkampf. Verlierer des Spiels 0, wer den Endkampf mitgespielt hat 3, alle anderen 5 Punkte. Wer beide Hälften verliert, verliert direkt (dann 0 / alle anderen 5). Gleichstand: weniger verlorene Spiele, dann Stechen.</li>`
   :`<li><b>Wertung – verlorene Spiele:</b> Ein Spiel hat zwei Hälften; wer beide verliert, verliert die Ganze, sonst spielen die beiden Hälften-Verlierer das Finale. Weniger verlorene Spiele = besser, dann weniger verlorene Hälften, dann Stechen.</li>`;
  modal(`<div class="rules"><h3>So wird gewertet</h3><ul>${w}
@@ -834,7 +848,7 @@ function vTable(r,t){if(t.ko)return koTable(r,t);const k=adv(r,t),rk=ranking(t),
  let side=`<div class="card"><div class="th"><h2 style="margin:0">${tableTitle(r,t)}</h2><span class="badge">${done}/${t.games.length}</span></div>
  <table class="stand"><tr><th>#</th><th>Spieler</th><th>${h1}</th><th>${h2}</th></tr>
  ${rk.map((x,i)=>{const[a,b]=vals(x);return`<tr class="${!fin&&!isGes()&&!multi(r)&&i<k&&done?'adv':''}"><td>${i+1}</td><td>${esc(P(x.pid).name)}${x.s?' <small>· Stechen</small>':''}</td><td>${a}</td><td>${b}</td></tr>`;}).join('')}</table>
- <p class="hint">${pts?`Pkt = Punkte, S = gewonnene Hälften. Punkte je Hälfte: ${Array.from({length:t.players.length},(_,j)=>tmax(t)-j).join('-')}.`:isDro()?'Pkt = Punkte (Verlierer 0, Endkampf 3, sonst 5), V = verlorene Spiele.':'V = verlorene Spiele, H = verlorene Hälften.'} ${multi(r)?'Alles zählt für die Vorrunden-Tabelle (📊 Rangliste).':fin?'Die Reihenfolge ist die Endplatzierung.':`Die besten ${k} kommen weiter.`}</p></div>`;
+ <p class="hint">${pts?`Pkt = Punkte, S = gewonnene Hälften. Punkte je Hälfte: ${ptList(t).map(fz).join('-')}.`:isDro()?'Pkt = Punkte (Verlierer 0, Endkampf 3, sonst 5), V = verlorene Spiele.':'V = verlorene Spiele, H = verlorene Hälften.'} ${multi(r)?'Alles zählt für die Vorrunden-Tabelle (📊 Rangliste).':fin?'Die Reihenfolge ist die Endplatzierung.':`Die besten ${k} kommen weiter.`}</p></div>`;
  if(tg.length)side+=`<div class="card warnc"><h3>⚔️ Stechen nötig</h3><p>Gleichstand ${fin?'um die Podestplätze':'an der Weiterkommens-Grenze'}. Würfelt es aus und tippt an, wer das Stechen gewinnt:</p>${tg.map(g=>`<div class="chips">${g.map(pid=>`<button class="chip" onclick="stechen('${t.id}','${pid}')">${esc(P(pid).name)}</button>`).join('')}</div>`).join('')}</div>`;
  else if(all)side+=`<div class="card" style="background:var(--advbg)"><b>✔ Tisch fertig.</b> <span class="hint">${multi(r)?'Die Ergebnisse sind in der Vorrunden-Tabelle.':fin?'Turnier kann abgeschlossen werden.':'Weiter: '+rk.slice(0,k).map(x=>esc(P(x.pid).name)).join(', ')}</span></div>`;
  side+=`<div class="row c" style="margin-bottom:6px">${ui.sample?`<button class="btn sm" onclick="scanStart('${t.id}')">📷 Zettel scannen</button>`:''}<button class="btn sm ${ui.sample?'ghost onfelt':''}" onclick="sdManual('${t.id}')">⌨️ Zettel abtippen</button><button class="btn sm ghost onfelt" onclick="ui.quick='${t.id}';render()">✍️ Nur Summen</button></div>`;
@@ -853,11 +867,11 @@ function gameCard(t,g,gi){const L=gameLoser(g),key=t.id+':'+gi;
 function schockChips(t,g,gi){return schockOn()?`<div class="lbl">⚡ Schock aus? <span style="text-transform:none;font-weight:600">1× tippen +1 · 2× Natur +2 · 3× weg</span></div><div class="chips">${t.players.map(pid=>{const v=(g.b||{})[pid]||0;return`<button class="chip ${v?'b'+v:''}" onclick="setB('${t.id}',${gi},'${pid}')">${esc(P(pid).name)}${v?`<em>${v===2?'Natur ':'Schock aus '}+${v}</em>`:''}</button>`;}).join('')}</div>`:'';}
 function halfCard(t,g,gi){const o=g.o||[],mx=tmax(t),done=o.length===t.players.length,key=t.id+':'+gi;
  if(done&&!ui.open[key])return`<div class="card game done"><div class="gh" onclick="toggleG('${t.id}',${gi})"><b>Hälfte ${gi+1}</b><span class="loser" style="color:var(--green)">🏆 ${esc(P(o[0]).name)} +${mx} ✎</span></div>
- <div class="sum">${o.map((pid,k)=>`${k+1}. ${esc(P(pid).name)} (${mx-k})`).join(' · ')}${bonusOf(g).map(([pid,v])=>` · <span class="bon">⚡ ${esc(P(pid).name)} ${BN[v]} +${v}</span>`).join('')}</div></div>`;
+ <div class="sum">${o.map((pid,k)=>`${k+1}. ${esc(P(pid).name)} (${fz(ptAt(t,k))})`).join(' · ')}${bonusOf(g).map(([pid,v])=>` · <span class="bon">⚡ ${esc(P(pid).name)} ${BN[v]} +${v}</span>`).join('')}</div></div>`;
  const next=o.length;
  return`<div class="card game"><div class="gh" ${done?`onclick="toggleG('${t.id}',${gi})"`:''}><b>Hälfte ${gi+1}</b>${done?`<span class="loser" style="color:var(--green)">${esc(P(o[0]).name)} gewinnt · zuklappen</span>`:'<span class="open">offen</span>'}</div>
- <div class="lbl">${done?'Reihenfolge (antippen zum Ändern)':`Wer wird ${next+1}.? (+${mx-next} Pkt)`}</div>
- <div class="chips">${t.players.map(pid=>{const k=o.indexOf(pid);return`<button class="chip ${k===0?'won':k>0?'on':''}" onclick="setO('${t.id}',${gi},'${pid}')">${k>=0?(k+1)+'. ':''}${esc(P(pid).name)}${k>=0?`<em>+${mx-k}</em>`:''}</button>`;}).join('')}</div>
+ <div class="lbl">${done?'Reihenfolge (antippen zum Ändern)':`Wer wird ${next+1}.? (+${fz(ptAt(t,next))} Pkt)`}</div>
+ <div class="chips">${t.players.map(pid=>{const k=o.indexOf(pid);return`<button class="chip ${k===0?'won':k>0?'on':''}" onclick="setO('${t.id}',${gi},'${pid}')">${k>=0?(k+1)+'. ':''}${esc(P(pid).name)}${k>=0?`<em>+${fz(ptAt(t,k))}</em>`:''}</button>`;}).join('')}</div>
  ${schockOn()?`<div class="lbl">⚡ Schock aus? <span style="text-transform:none;font-weight:600">1× tippen +1 · 2× Natur +2 · 3× weg</span></div><div class="chips">${t.players.map(pid=>{const v=(g.b||{})[pid]||0;return`<button class="chip ${v?'b'+v:''}" onclick="setB('${t.id}',${gi},'${pid}')">${esc(P(pid).name)}${v?`<em>${v===2?'Natur ':'Schock aus '}+${v}</em>`:''}</button>`;}).join('')}</div>`:''}
  ${o.length&&!done?`<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="clearO('${t.id}',${gi})">Zurücksetzen</button></div>`:''}</div>`;}
 function vRang(){if(!S.rounds.length)return`<div class="card"><p>Noch keine Ergebnisse.</p></div>`;return vRangD();}
@@ -865,7 +879,7 @@ function vRangG(){const list=gRank(),fin=S.phase==='done',sc=shortCounts();
  return`<div class="rhead"><div><small>${fin?'Endstand':'Zwischenstand nach '+S.rounds.length+' Runde'+(S.rounds.length>1?'n':'')}</small><h2>Gesamtwertung</h2></div></div>
  <div class="card"><table class="rank"><tr><th></th><th>Spieler</th><th class="v">Hä</th><th class="v">S</th><th class="v">Pkt</th></tr>
  ${list.map((x,i)=>{const pl=i>0&&same(list[i-1],x)?'':(i+1);const med=fin&&i<3?['🥇','🥈','🥉'][i]:pl;
-  return`<tr><td class="p ${fin&&i<3?'medal':''}">${med}</td><td><div class="n">${esc(P(x.pid).name)}</div><div class="r">Runden: ${roundPts(x.pid).join(' · ')}${sc[x.pid]?` · ${sc[x.pid]}× kleiner Tisch`:''}${P(x.pid).out?' · abgemeldet':''}</div></td><td class="v">${x.g}</td><td class="v">${x.w}</td><td class="v"><b>${x.p}</b></td></tr>`;}).join('')}
+  return`<tr><td class="p ${fin&&i<3?'medal':''}">${med}</td><td><div class="n">${esc(P(x.pid).name)}</div><div class="r">Runden: ${roundPts(x.pid).join(' · ')}${sc[x.pid]?` · ${sc[x.pid]}× kleiner Tisch`:''}${P(x.pid).out?' · abgemeldet':''}</div></td><td class="v">${x.g}</td><td class="v">${x.w}</td><td class="v"><b>${fz(x.p)}</b></td></tr>`;}).join('')}
  </table><p class="hint">Pkt = Punkte über alle Runden, S = gewonnene Hälften (erster Gleichstand-Entscheider), Hä = gespielte Hälften.</p></div>`;}
 function vDone(){const rk=finalOrder().map(id=>P(id).name);
  const pod=(i,c)=>rk[i]!=null?`<div class="pod ${c}"><div class="nm">${esc(rk[i])}</div>${amtHTML(i)}<div class="blk">${i+1}</div></div>`:'';
@@ -960,7 +974,7 @@ function vBeamer(){const ph=S.phase,ri=S.rounds.length-1;
   if(pages&&pages.length>1){const pg=pages[(ui.bpage||0)%pages.length];
    body+=pg.rank?bRankPage(gr,cut,pg.from,pg.to):`<div class="bgrid" id="bgrid">${pg.tables.map(t=>bCard(r,t,r.tables.indexOf(t))).join('')}</div>`;}
   else{const grid=`<div class="bgrid" id="bgrid">${r.tables.map((t,ti)=>bCard(r,t,ti)).join('')}</div>`;
-   if(gr){body+=`<div class="bsplit">${grid}<div class="bside"><div class="bsh">${S.settings.fin?'Vorrunde':'Tabelle'}</div>${cut?`<div class="bsm" style="margin:-.3em 0 .5em;text-align:left">Top ${cut} kommen weiter</div>`:''}${gr.slice(0,14).map((x,i)=>`<div class="bsr ${cut&&i<cut?'in':''}"><b>${i>0&&same(gr[i-1],x)?'':i+1}</b><span>${esc(P(x.pid).name)}</span><i>${isPts()||isDro()?x.p:x.l+' / '+x.h}</i></div>`).join('')}${gr.length>14?`<div class="bsm">+ ${gr.length-14} weitere</div>`:''}</div></div>`;}
+   if(gr){body+=`<div class="bsplit">${grid}<div class="bside"><div class="bsh">${S.settings.fin?'Vorrunde':'Tabelle'}</div>${cut?`<div class="bsm" style="margin:-.3em 0 .5em;text-align:left">Top ${cut} kommen weiter</div>`:''}${gr.slice(0,14).map((x,i)=>`<div class="bsr ${cut&&i<cut?'in':''}"><b>${i>0&&same(gr[i-1],x)?'':i+1}</b><span>${esc(P(x.pid).name)}</span><i>${isPts()||isDro()?fz(x.p):x.l+' / '+x.h}</i></div>`).join('')}${gr.length>14?`<div class="bsm">+ ${gr.length-14} weitere</div>`:''}</div></div>`;}
    else body+=grid;}
   if(!ui.reveal&&S.last)body+=`<div class="btick"><b>${esc(S.last.where)}</b><span>${esc(S.last.txt)}</span></div>`;
   else if(!ui.reveal&&roundReady(r))body+=`<div class="btick"><span>${isFinR(r)?'🏆 Finale beendet – gleich ist Siegerehrung!':'✔ Runde beendet – gleich wird neu ausgelost'}</span></div>`;}
@@ -1005,7 +1019,7 @@ function render(){if(PF&&pfHubOn()){pfRenderHub();return;}save();if(ui.tab==='ra
 function quickForm(t){const pts=isPts(),q=t.q||{};const[la,lb]=pts?['Gesamt-Punkte','Siege']:isDro()?['Punkte','Spiele verl.']:['Spiele verl.','Hälften verl.'];
  return`<div class="card"><h3>✍️ Summen vom Zettel</h3><p class="hint">Nur die Endwerte jedes Spielers eintragen – die einzelnen ${Wn()} braucht es dann nicht.${pts?` Gesamt-Punkte${schockCounts()?' inklusive ⚡':''}, Siege = Anzahl 1. Plätze.`:''}${schockOn()?' ⚡ = Schock-Punkte (Schock aus 1, Natur 2).':''}</p>
  <form onsubmit="event.preventDefault();saveQuick('${t.id}',this)"><table class="stand qf"><tr><th>Spieler</th><th>${la}</th><th>${lb}</th>${schockOn()?'<th>⚡</th>':''}</tr>
- ${t.players.map(pid=>{const v=q[pid]||{};return`<tr><td>${esc(P(pid).name)}</td><td><input type="number" inputmode="numeric" min="0" name="a_${pid}" value="${v.a??''}" required></td><td><input type="number" inputmode="numeric" min="0" name="b_${pid}" value="${v.b??''}" placeholder="0"></td>${schockOn()?`<td><input type="number" inputmode="numeric" min="0" name="c_${pid}" value="${v.c??''}" placeholder="0"></td>`:''}</tr>`;}).join('')}</table>
+ ${t.players.map(pid=>{const v=q[pid]||{};return`<tr><td>${esc(P(pid).name)}</td><td><input type="number" inputmode="${pts?'decimal':'numeric'}" step="${pts?'0.5':'1'}" min="0" name="a_${pid}" value="${v.a??''}" required></td><td><input type="number" inputmode="numeric" min="0" name="b_${pid}" value="${v.b??''}" placeholder="0"></td>${schockOn()?`<td><input type="number" inputmode="numeric" min="0" name="c_${pid}" value="${v.c??''}" placeholder="0"></td>`:''}</tr>`;}).join('')}</table>
  <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn" type="submit">Speichern</button><button type="button" class="btn ghost" onclick="ui.quick=null;render()">Abbrechen</button></div></form></div>`;}
 function quickDone(t){const pts=isPts();const[la,lb]=pts?['Punkte','Siege']:isDro()?['Punkte','Spiele verl.']:['Spiele verl.','Hälften verl.'];
  return`<div class="card"><h3>✔ Als Summen eingetragen</h3><table class="stand"><tr><th>Spieler</th><th>${la}</th><th>${lb}</th>${schockOn()?'<th>⚡</th>':''}</tr>${t.players.map(pid=>{const v=t.q[pid]||{};return`<tr><td>${esc(P(pid).name)}</td><td>${+v.a||0}</td><td>${+v.b||0}</td>${schockOn()?`<td>${+v.c||0}</td>`:''}</tr>`;}).join('')}</table>
@@ -1013,7 +1027,7 @@ function quickDone(t){const pts=isPts();const[la,lb]=pts?['Punkte','Siege']:isDr
 function saveQuick(tid,f){const t=findT(tid),pts=isPts(),G=t.games.length,n=t.players.length,mx=tmax(t),q={};let sa=0,sb=0;
  for(const pid of t.players){const a=f.elements['a_'+pid].value,b=f.elements['b_'+pid].value,c=f.elements['c_'+pid]?f.elements['c_'+pid].value:0;if(a===''){toast('Bitte für alle Spieler einen Wert eintragen');return;}q[pid]={a:Math.max(0,+a||0),b:Math.max(0,+b||0),c:Math.max(0,+c||0)};sa+=q[pid].a;sb+=q[pid].b;}
  const warn=[];
- if(pts){const base=G*Array.from({length:n},(_,k)=>mx-k).reduce((x,y)=>x+y,0);if(sa<base||(!schockCounts()&&sa!==base))warn.push(`Die Punkte ergeben zusammen ${sa}, bei ${G} Hälften müssten es ${schockCounts()?'mindestens ':''}${base} sein.`);if(sb&&sb!==G)warn.push(`Die Siege ergeben ${sb}, es müssten ${G} sein.`);}
+ if(pts){const base=G*ptList(t).reduce((x,y)=>x+y,0);if(sa<base||(!schockCounts()&&sa!==base))warn.push(`Die Punkte ergeben zusammen ${sa}, bei ${G} Hälften müssten es ${schockCounts()?'mindestens ':''}${base} sein.`);if(sb&&sb!==G)warn.push(`Die Siege ergeben ${sb}, es müssten ${G} sein.`);}
  else if(isDro()){const lo=G*(5*n-7),hi=G*(5*n-5);if(sa<lo||sa>hi)warn.push(`Die Punkte ergeben zusammen ${sa}, bei ${G} Spielen müssten es zwischen ${lo} und ${hi} sein.`);if(sb!==G)warn.push(`Verlorene Spiele ergeben ${sb}, es müssten ${G} sein.`);}
  else{if(sa!==G)warn.push(`Verlorene Spiele ergeben ${sa}, bei ${G} Spielen müssten es ${G} sein.`);if(sb!==2*G)warn.push(`Verlorene Hälften ergeben ${sb}, es müssten ${2*G} sein.`);}
  const go=()=>{t.q=q;ui.quick=null;S.last={where:tLabel(t),txt:'Ergebnis eingetragen',at:Date.now()};render();toast(tLabel(t)+': Summen gespeichert');};
@@ -1066,7 +1080,7 @@ function openFinalPrint(){ui.print='final';if(ui.printCert==null)ui.printCert='3
 // Wie weit kam jemand? Bei K.-o.-Runden zählen keine Punkte – dann zuerst die erreichte Stufe, die Punkte nur als Vorrunden-Info.
 function stageTxt(pid,pl){let i=S.rounds.length-1;while(i>=0&&!S.rounds[i].tables.some(t=>t.players.includes(pid)))i--;
  if(i<0)return'';const r=S.rounds[i];if(isFinR(r))return pl===1?'Turniersieger':'Finale';if(r.ko)return'Endrunde (K.-o.)';if(r.type==='zw')return'Endrunde';return'';}
-function finalData(){const ko=S.rounds.some(r=>r.ko);return finalOrder().map((pid,i)=>{const T=totals(pid);const base=isPts()?`${T.p} Punkte · ${T.w} Siege`:isDro()?`${T.p} Punkte`:`${T.l} verl. Spiele · ${T.h} verl. Hälften`;
+function finalData(){const ko=S.rounds.some(r=>r.ko);return finalOrder().map((pid,i)=>{const T=totals(pid);const base=isPts()?`${fz(T.p)} Punkte · ${T.w} Siege`:isDro()?`${T.p} Punkte`:`${T.l} verl. Spiele · ${T.h} verl. Hälften`;
  const st=S.settings.fin?stageTxt(pid,i+1):'';const v=st?(ko?`${st} · Vorrunde ${base}`:`${st} · ${base}`):base;return{pid,pl:i+1,v};});}
 const today=()=>new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
 function certHTML(d,ci){const col=['#a87a12','#6b7280','#9a4f1c'][d.pl-1]||'#111';const amt=ci&&ci.amts[d.pl-1];
@@ -1177,7 +1191,7 @@ async function scanFile(file){const t=findT(ui.scanT);if(!t||!ui.sample)return;c
  catch(e){if(ctl.signal.aborted)return;const c=e&&e.code;const msg=c==='not_granted'?'Scannen ist hier nicht freigegeben.':c==='rate_limited'?'Gerade zu viele Anfragen – bitte kurz warten und nochmal versuchen.':'Der Zettel konnte nicht gelesen werden. Mit besserem Licht und gerade von oben nochmal versuchen.';
   modal(`<h3>📷 Hat nicht geklappt</h3><p>${msg}</p><div class="row" style="flex-wrap:wrap"><button class="btn ghost sm" onclick="ui.scanQ=[];closeModal()">Schließen</button><button class="btn sm" onclick="closeModal();scanStart('${t.id}')">Nochmal</button>${ui.scanQ&&ui.scanQ.length?'<button class="btn ghost sm" onclick="closeModal();scanNext()">Nächster Zettel</button>':''}</div>`);}}
 function sheetPrompt(t){const pts=isPts(),dro=isDro(),n=t.players.length,mx=tmax(t),names=t.players.map(pid=>P(pid).name),bon=schockOn();
- const cell=pts?`Jede Zelle enthält Punkte (eine Zahl). In jeder ausgefüllten Zeile werden die Punkte ${Array.from({length:n},(_,k)=>mx-k).join(', ')} vergeben – jeder Wert genau einmal.`
+ const cell=pts?`Jede Zelle enthält Punkte (eine Zahl). In jeder ausgefüllten Zeile werden die Punkte ${ptList(t).join(', ')} vergeben – jeder Wert genau einmal.`
   :dro?'Jede Zelle enthält Punkte: 0 (Verlierer), 3 (hat den Endkampf mitgespielt) oder 5. Pro Zeile genau eine 0 und höchstens eine 3.'
   :'Jede Zelle enthält Striche ( | ) für verlorene Hälften (0, 1 oder 2) und evtl. ein Kreuz ( X ) für das verlorene Spiel; pro Zeile insgesamt 2 Striche und 1 Kreuz. Schreibe jede Zelle als Text aus | und x, z. B. "", "|", "||", "|x" oder "||x".';
  const bz=bon?' Rechts neben jeder Spieler-Spalte gibt es eine schmale Spalte mit Blitz-Symbol für Schock-Punkte (1 oder 2, meist leer) – das ist KEINE eigene Spieler-Spalte, sondern gehört zum Spieler links daneben.':'';
@@ -1205,7 +1219,7 @@ function mapCols(t,cols){const res=cols.map(()=>null),used=new Set(),pairs=[];
  if(res.every(x=>!x)&&cols.every(c=>!c.read)&&cols.length===t.players.length)return t.players.slice();
  const freeC=res.map((x,i)=>x?null:i).filter(i=>i!=null),freeP=t.players.filter(pid=>!used.has(pid));if(freeC.length===1&&freeP.length===1)res[freeC[0]]=freeP[0];
  return res;}
-function normCell(v){if(v==null)return'';if(isPts()||isDro()){const n=parseInt(String(v).replace(/[^0-9]/g,''),10);return Number.isFinite(n)?String(n):'';}
+function normCell(v){if(v==null)return'';if(isPts()||isDro()){const n=isPts()?parseFloat(String(v).replace(',','.').replace(/[^0-9.]/g,'')):parseInt(String(v).replace(/[^0-9]/g,''),10);return Number.isFinite(n)?String(n):'';}
  const s=String(v);const st=Math.min(2,(s.match(/[|Il1!]/g)||[]).length),x=/[xX✕✗×+]/.test(s);return st?'|'.repeat(st)+(x?'x':''):'';}
 function draftFromScan(t,res){res=res||{};let cols=(Array.isArray(res.spalten)?res.spalten:[]).map(c=>({read:String(c&&c.name||'').slice(0,40),match:c&&c.match}));
  const rin=Array.isArray(res.rows)?res.rows:[];const nc=Math.max(cols.length,0,...rin.map(r=>(r.werte||r.pts||[]).length));while(cols.length<nc)cols.push({read:'',match:null});
@@ -1217,7 +1231,7 @@ function draftFromScan(t,res){res=res||{};let cols=(Array.isArray(res.spalten)?r
  const seen=new Set();rows=rows.sort((a,b)=>a.nr-b.nr).filter(r=>!seen.has(r.nr)&&seen.add(r.nr));
  return{src:'scan',tid:t.id,cols,rows,tisch:res.tisch,hinweis:String(res.hinweis||'').slice(0,300),ges};}
 function gameCells(t,g){const n=t.players.length,mx=tmax(t);
- if(isPts()){const o=g.o||[];return{v:t.players.map(pid=>o.length===n?String(mx-o.indexOf(pid)):''),b:t.players.map(pid=>(g.b||{})[pid]||0)};}
+ if(isPts()){const o=g.o||[];return{v:t.players.map(pid=>o.length===n?String(ptAt(t,o.indexOf(pid))):''),b:t.players.map(pid=>(g.b||{})[pid]||0)};}
  const L=gameLoser(g);return{v:t.players.map(pid=>{if(!L)return'';if(isDro())return String(droPt(g,pid));const st=(g.h1===pid?1:0)+(g.h2===pid?1:0);return st?'|'.repeat(st)+(L===pid?'x':''):'';}),b:t.players.map(pid=>(g.b||{})[pid]||0)};}
 function sdManual(tid){const t=findT(tid);if(!t)return;const rows=t.games.map((g,i)=>({nr:i+1,...gameCells(t,g)}));ui.sd={src:'manual',tid,cols:t.players.map(pid=>({read:'',pid})),rows,ges:[]};scanReview();}
 function sdEff(sd){return sd.cols.map((c,i)=>({pid:c.pid,i})).filter(x=>x.pid);}
@@ -1227,8 +1241,8 @@ function sdRowGame(t,sd,row){const eff=sdEff(sd),n=t.players.length,mx=tmax(t);
  const val=x=>row.v[x.i];
  if((isPts()||isDro())&&eff.some(x=>val(x)===''||val(x)==null))return{err:'Wert fehlt'};
  const b={};eff.forEach(x=>{const y=+row.b[x.i];if(schockOn()&&(y===1||y===2))b[x.pid]=y;});
- if(isPts()){const want=Array.from({length:n},(_,k)=>mx-k);const p=eff.map(x=>+val(x));if([...p].sort((a,b)=>b-a).join(',')!==want.join(','))return{err:'Punkte müssen '+want.join(', ')+' sein'};
-  return{game:{o:eff.slice().sort((a,c)=>+val(c)-+val(a)).map(x=>x.pid),b}};}
+ if(isPts()){const want=ptList(t);const p=eff.map(x=>+String(val(x)).replace(',','.'));if([...p].sort((a,b)=>b-a).join(',')!==want.join(','))return{err:'Punkte müssen '+want.map(fz).join(', ')+' sein'};
+  return{game:{o:eff.slice().sort((a,c)=>+String(val(c)).replace(',','.')-+String(val(a)).replace(',','.')).map(x=>x.pid),b}};}
  if(isDro()){const p=eff.map(x=>+val(x));if(!p.every(x=>x===0||x===3||x===5))return{err:'Nur 0, 3 oder 5'};const z=eff.filter(x=>+val(x)===0),th=eff.filter(x=>+val(x)===3);
   if(z.length!==1)return{err:'Genau eine 0 nötig'};if(th.length>1)return{err:'Höchstens eine 3'};const L=z[0].pid,T=th[0]&&th[0].pid;return{game:T?{h1:L,h2:T,f:L,b}:{h1:L,h2:L,f:null,b}};}
  const st=eff.map(x=>(String(val(x)).match(/\|/g)||[]).length),cr=eff.filter(x=>/x/.test(val(x)));
@@ -1237,7 +1251,7 @@ function sdRowGame(t,sd,row){const eff=sdEff(sd),n=t.players.length,mx=tmax(t);
  return{game:lo.length===1?{h1:lo[0].pid,h2:lo[0].pid,f:null,b}:{h1:lo[0].pid,h2:lo[1].pid,f:cr[0].pid,b}};}
 function sdCell(ri,ci,row){const v=row.v[ci]==null?'':row.v[ci];let h;
  if(!isPts()&&!isDro())h=`<select onchange="sdSet(${ri},${ci},this.value)">${['','|','|x','||','||x'].map(o=>`<option value="${o}" ${o===v?'selected':''}>${o===''?'–':o.replace('x',' ✕')}</option>`).join('')}</select>`;
- else h=`<input type="number" inputmode="numeric" min="0" enterkeyhint="next" value="${esc(v)}" oninput="sdSet(${ri},${ci},this.value)">`;
+ else h=`<input type="number" inputmode="${isPts()?'decimal':'numeric'}" step="${isPts()?'0.5':'1'}" min="0" enterkeyhint="next" value="${esc(v)}" oninput="sdSet(${ri},${ci},this.value)">`;
  if(schockOn())h+=`<select class="sdb" onchange="sdBon(${ri},${ci},this.value)">${[0,1,2].map(o=>`<option value="${o}" ${+row.b[ci]===o?'selected':''}>${o?'⚡+'+o:'⚡'}</option>`).join('')}</select>`;
  return h;}
 function scanReview(live){const sd=ui.sd;if(!sd)return;const t=findT(sd.tid);if(!t){closeModal();return;}const r=roundOf(t),n=t.players.length,mx=tmax(t);
@@ -1254,7 +1268,7 @@ function scanReview(live){const sd=ui.sd;if(!sd)return;const t=findT(sd.tid);if(
  const errs=sd.rows.map((row,ri)=>res[ri].err?`${W()} ${row.nr}: ${res[ri].err}`:null).filter(Boolean);
  const lbl={'':'–','|':'|','|x':'| ✕','||':'||','||x':'|| ✕'};
  const html=`<h3>${sd.src==='scan'?'📷 Gelesen – bitte prüfen':'⌨️ Zettel abtippen'}: ${esc(tLabel(t))}</h3>
- <p class="hint">${sd.src==='scan'?'Vergleiche mit dem Zettel und korrigiere direkt in der Tabelle. ':''}Falscher Name? Spaltenkopf antippen. ${isPts()?`Punkte je ${W()}: ${Array.from({length:n},(_,k)=>mx-k).join(' / ')}.`:isDro()?'Verlierer 0, Endkampf 3, sonst 5.':'Striche = verlorene Hälften, ✕ = verlorenes Spiel. Leer = nichts verloren.'}</p><div data-live="msg">${msg}</div>
+ <p class="hint">${sd.src==='scan'?'Vergleiche mit dem Zettel und korrigiere direkt in der Tabelle. ':''}Falscher Name? Spaltenkopf antippen. ${isPts()?`Punkte je ${W()}: ${ptList(t).map(fz).join(' / ')}.`:isDro()?'Verlierer 0, Endkampf 3, sonst 5.':'Striche = verlorene Hälften, ✕ = verlorenes Spiel. Leer = nichts verloren.'}</p><div data-live="msg">${msg}</div>
  <div class="sdwrap"><table class="sdt"><thead><tr><th>${W()}</th>${head}<th></th></tr></thead><tbody>${body}</tbody></table></div>
  <div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn ghost sm" onclick="sdAddRow()">+ Zeile</button></div>
  <div data-live="err">${errs.length?`<p class="warn" style="margin-top:8px">${errs.slice(0,6).map(esc).join('<br>')}${errs.length>6?'<br>…':''}</p>`:''}</div>${sd.hinweis?`<p class="hint">Claude: ${esc(sd.hinweis)}</p>`:''}
@@ -1352,8 +1366,8 @@ function standings(){const out=[],seen=new Set(),add=(pid,info,al)=>{if(!pid||se
    ev.filter(e=>ru.has(e.pid)).sort((a,b)=>b.seq-a.seq).forEach(e=>add(e.pid,'Endrunde Tisch '+e.no+' · als Vorletzter raus',false));
    ev.filter(e=>!ru.has(e.pid)).sort((a,b)=>b.seq-a.seq).forEach(e=>add(e.pid,'raus in der Endrunde (Tisch '+e.no+')',false));continue;}
   const rows=[],live=ri===S.rounds.length-1&&!done;r.tables.forEach(t=>{const gd=Math.max(1,gamesDone(t));ranking(t).forEach((x,pos)=>{if(!seen.has(x.pid))rows.push({...x,pos,gd,no:t.no});});});
-  const per=x=>({...x,p:x.p/x.gd,l:x.l/x.gd,h:x.h/x.gd,w:x.w/x.gd});rows.sort((a,b)=>a.pos-b.pos||cmpCore(per(a),per(b)));
-  rows.forEach(x=>add(x.pid,live?`${shortRN(ri)} · Tisch ${x.no}`:`raus in ${roundName(ri)} · Tisch ${x.no}, Platz ${x.pos+1}`,live));}
+  const per=x=>({...x,p:x.p/x.gd,l:x.l/x.gd,h:x.h/x.gd,w:x.w/x.gd}),pst=S.pst||{};rows.sort((a,b)=>a.pos-b.pos||cmpCore(per(a),per(b))||(pst[b.pid]||0)-(pst[a.pid]||0));
+  rows.forEach(x=>{add(x.pid,live?`${shortRN(ri)} · Tisch ${x.no}`:`raus in ${roundName(ri)} · Tisch ${x.no}, Platz ${x.pos+1}`,live);const o=out[out.length-1];if(o&&o.pid===x.pid){o.grp=ri+'|'+x.pos;o.cv=per(x);}});}
  S.players.forEach(p=>add(p.id,'',false));return out;}
 function droStand(){return standings();}
 function schockCard(){if(!schockOn())return'';const list=S.players.map(p=>({pid:p.id,...totals(p.id)})).filter(x=>x.sb>0).sort((a,b)=>b.sb-a.sb||b.nat-a.nat);
@@ -1365,7 +1379,7 @@ function vRangD(){const st=standings(),fin=S.phase==='done',inVor=multi(cur())&&
  <div class="card"><table class="rank"><tr><th></th><th>Spieler</th><th class="v">${h1}</th><th class="v">${h2}</th>${so?'<th class="v">⚡</th>':''}</tr>
  ${st.map((x,i)=>{const T=totals(x.pid),me=vm[x.pid];const pl=inVor&&me?(me.g?1+rk.filter(y=>y.g&&cmpCore(y,me)<0).length:'–'):i+1;const med=fin&&i<3?['🥇','🥈','🥉'][i]:pl;const[a,b]=vals(T);
   const xl=inVor&&s.fin&&s.end&&s.endF==='ko'&&me&&pl<=s.xl?' · ❤️ Extraleben':'';
-  return`<tr class="${(inVor?q.has(x.pid):x.alive)?'alive':''}"><td class="p ${fin&&i<3?'medal':''}">${med}</td><td><div class="n">${esc(P(x.pid).name)}</div><div class="r">${esc(x.info)}${xl}${P(x.pid).out?' · abgemeldet':''}</div></td><td class="v">${T.g?a:'–'}</td><td class="v">${T.g?b:'–'}</td>${so?`<td class="v">${T.sb||''}</td>`:''}</tr>`;}).join('')}
+  return`<tr class="${(inVor?q.has(x.pid):x.alive&&S.rounds.length>1)?'alive':''}"><td class="p ${fin&&i<3?'medal':''}">${med}</td><td><div class="n">${esc(P(x.pid).name)}</div><div class="r">${esc(x.info)}${xl}${P(x.pid).out?' · abgemeldet':''}</div></td><td class="v">${T.g?a:'–'}</td><td class="v">${T.g?b:'–'}</td>${so?`<td class="v">${T.sb||''}</td>`:''}</tr>`;}).join('')}
  </table><p class="hint">${inVor&&s.fin?`Grün = aktuell weiter (die besten ${s.vorAdv}${s.tieExpand?', bei Gleichstand mehr':''}). `:''}${h1} / ${h2} = Summe aus allen gespielten Runden${so?', ⚡ = Schock-Punkte':''}.${s.end&&s.endF==='ko'?` In der K.-o.-Endrunde belegen die Vorletzten der Tische die Plätze ${s.zrT+1}–${2*s.zrT} (wer zuerst raus ist, wird ${2*s.zrT}.).`:''}</p></div>${schockCard()}`;}
 /* ---------- Beamer: Seiten bei vielen Tischen ---------- */
 const BPAGE_MS=15000;
@@ -1378,7 +1392,7 @@ function bPageDots(){if(!ui.beamer||ui.reveal||S.phase!=='play'||!cur())return''
  return`<div class="bdots">${pg.map((p,i)=>`<i class="${i===c?'on':''}">${p.rank?'☰':i+1}</i>`).join('')}</div>`;}
 function bRankPage(gr,cut,from,to){const pts=isPts()||isDro();
  return`<div class="brp"><div class="brph"><span>${S.settings.fin?'Vorrunden-Tabelle':'Tabelle'}${gr.length>30?` · Platz ${from+1}–${to}`:''}</span>${cut?`<small>Grün = Top ${cut} kommen weiter${S.settings.end&&S.settings.endF==='ko'?` · ❤️ = Extraleben (Platz 1–${S.settings.xl})`:''}</small>`:''}</div>
- <div class="brank" id="brank">${gr.slice(from,to).map((x,j)=>{const i=from+j,pl=gr.findIndex(y=>same(y,x))+1;const xl=S.settings.fin&&S.settings.end&&S.settings.endF==='ko'&&1+gr.filter(y=>cmpCore(y,x)<0).length<=S.settings.xl;return`<div class="bri ${cut&&i<cut?'in':''}"><b>${i>0&&same(gr[i-1],x)?'':pl}</b><span>${esc(P(x.pid).name)}${xl?' <em>❤️</em>':''}</span><i>${pts?x.p:x.l+' / '+x.h}</i></div>`;}).join('')}</div></div>`;}
+ <div class="brank" id="brank">${gr.slice(from,to).map((x,j)=>{const i=from+j,pl=gr.findIndex(y=>same(y,x))+1;const xl=S.settings.fin&&S.settings.end&&S.settings.endF==='ko'&&1+gr.filter(y=>cmpCore(y,x)<0).length<=S.settings.xl;return`<div class="bri ${cut&&i<cut?'in':''}"><b>${i>0&&same(gr[i-1],x)?'':pl}</b><span>${esc(P(x.pid).name)}${xl?' <em>❤️</em>':''}</span><i>${pts?fz(x.p):x.l+' / '+x.h}</i></div>`;}).join('')}</div></div>`;}
 function shortName(pid){const n=P(pid).name;if(n.length<=10)return n;const pa=n.trim().split(/\s+/);if(pa.length<2)return n;const sh=pa[0]+' '+pa[pa.length-1][0]+'.';
  const clash=S.players.some(p=>p.id!==pid&&(()=>{const q=p.name.trim().split(/\s+/);return q.length>1&&q[0]+' '+q[q.length-1][0]+'.'===sh;})());return clash?n:sh;}
 setInterval(()=>{if(!ui.beamer||ui.reveal||S.phase!=='play')return;if(!document.getElementById('bgrid')&&!document.getElementById('brank'))return;const r=cur(),gr=multi(r)?vorRank():null,pg=bPages(r,gr);if(!pg||pg.length<2)return;
