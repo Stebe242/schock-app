@@ -273,6 +273,17 @@ body.beamer #toast{display:none}
 .scanl div{padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4}.scanl div b{display:inline-block;min-width:78px}
 .scanl .bad{background:rgba(220,38,38,.08)}
 p.warn{color:var(--red);font-size:13px;font-weight:600}
+.tent{height:268mm;display:flex;flex-direction:column}.tent-h{flex:1;display:flex;min-height:0}.tent-h.up{transform:rotate(180deg)}
+.fold-l{border-top:1px dashed #9a9a9a;text-align:center;font-size:8pt;color:#9a9a9a;line-height:1;padding-top:1mm;margin:1mm 0 -3mm}
+.sign{flex:1;border:1.4mm solid #111;border-radius:7mm;margin:1mm;display:flex;padding:1.6mm;color:#111}
+.sg-in{flex:1;border:.5mm solid #111;border-radius:5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.sg-top{position:absolute;top:5mm;left:0;right:0;display:flex;justify-content:center}.sg-top svg{height:13mm;width:auto}
+.sg-die{position:absolute;top:6mm;right:7mm;width:15mm;height:15mm}
+.sg-l{font-family:var(--head);font-weight:700;font-size:26pt;text-transform:uppercase;letter-spacing:12pt;margin:12mm 0 0 12pt;line-height:1;color:#333}
+.sg-no{font-family:var(--head);font-weight:700;font-size:165pt;line-height:.86;margin:1mm 0 8mm;letter-spacing:-4pt}.sg-no.fin{font-size:110pt;letter-spacing:0;margin-top:4mm}
+.sg-name{position:absolute;bottom:6mm;left:30mm;right:30mm;text-align:center;font-family:var(--head);font-weight:700;font-size:15pt;text-transform:uppercase;letter-spacing:2pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:.4mm solid #111;padding-top:2mm}
+.sg-qr{position:absolute;right:5mm;bottom:4mm;display:flex;align-items:flex-end;gap:2mm;font-size:6.5pt;color:#555;text-align:right;flex-direction:row-reverse}.sg-qr svg{width:21mm;height:21mm;display:block}
+.sign.fold .sg-no{font-size:175pt}
 .cert{height:268mm;display:flex}
 .cf{flex:1;border:2.6mm double #111;margin:2mm;display:flex;flex-direction:column;align-items:center;text-align:center;padding:16mm 14mm 12mm}
 .ci svg{height:32mm;width:auto}
@@ -732,9 +743,10 @@ function sheetHTML(r,t,ri,hp,bl){if(t.ko)return koSheetHTML(r,t,ri,hp,bl);const 
 function planHTML(r,ri){const n=r.tables.length,c=n<=2?n:n<=6?2:n<=12?3:4;
  return`<div class="plan"><div class="sh-h">${LOGO('p2',1)}<div><div class="sh-t">Tischplan · ${esc(roundName(ri))}</div><div class="sh-s">${esc(S.name)} · ${r.tables.reduce((a,t)=>a+t.players.length,0)} Spieler · ${n} Tisch${n>1?'e':''}</div></div></div>
  <div class="pg" style="grid-template-columns:repeat(${c},1fr)">${r.tables.map(t=>`<div class="pt"><b>${isFinR(r)?'Finaltisch':'Tisch '+t.no}</b>${t.players.map(pid=>`<div>${esc(P(pid).name)}</div>`).join('')}</div>`).join('')}</div></div>`;}
-function renderPrint(){const el=document.getElementById('print');if(!ui.print||ui.beamer||(!S.rounds.length&&ui.print!=='blank')){el.classList.remove('show');el.innerHTML='';return;}
+function renderPrint(){const el=document.getElementById('print');if(!ui.print||ui.beamer||(!S.rounds.length&&ui.print!=='blank'&&ui.print!=='signs')){el.classList.remove('show');el.innerHTML='';return;}
  if(ui.print==='final')return renderFinalPrint(el);
  if(ui.print==='blank')return renderBlankPrint(el);
+ if(ui.print==='signs')return renderSignPrint(el);
  const ri=viewIdx(),r=S.rounds[ri],hp=r.tables.every(t=>t.games.length<=11);const pages=[];
  if(ui.printPlan)pages.push(planHTML(r,ri));
  if(hp){for(let i=0;i<r.tables.length;i+=2){const a=sheetHTML(r,r.tables[i],ri,1),b=r.tables[i+1]?sheetHTML(r,r.tables[i+1],ri,1):'';pages.push(a+(b?'<div class="cut"></div>'+b:''));}}
@@ -915,6 +927,7 @@ function vMenu(){const ri=S.rounds.length;return`<div class="rhead"><div><small>
  ${S.phase==='done'?`<button class="btn ghost" onclick="openFinalPrint()">🖨 Urkunden & Ergebnisliste drucken</button>`:''}
  ${S.phase==='play'?`<button class="btn ghost" onclick="openPrint()">🖨 Spielzettel & Tischplan drucken</button>`:''}
  <button class="btn ghost" onclick="openBlankPrint()">🖨 Blanko-Zettel (ohne Namen) drucken</button>
+ <button class="btn ghost" onclick="openSignPrint()">🪧 Tischschilder drucken</button>
  <button class="btn ghost" onclick="rules()">📖 Wertung & Ablauf</button>
  ${ri?`<button class="btn ghost" onclick="undoRound()">↩︎ ${S.phase==='done'?'Abschluss zurücknehmen':'Aktuelle Runde zurücknehmen'}</button>`:''}
  <button class="btn ghost" onclick="exportData()">💾 Turnier sichern (Text kopieren)</button>
@@ -1320,6 +1333,29 @@ function sdApply(){const sd=ui.sd;if(!sd)return;const t=findT(sd.tid);if(!t)retu
  S.last={where:tLabel(t),txt:(sd.src==='scan'?'Zettel gescannt – ':'Zettel eingetragen – ')+ok.length+' '+(ok.length===1?W():Wn())+(outs.length?' · Plätze getauscht':''),at:Date.now()};ui.sd=null;closeModal();ui.table=t.id;ui.viewRi=S.rounds.indexOf(r);render();toast(S.last.txt);if(ui.scanQ&&ui.scanQ.length)setTimeout(scanNext,600);}
 
 /* ---------- Blanko-Zettel ---------- */
+/* ---------- Tischschilder: zum Aufkleben (2 pro A4) oder als Aufsteller (A4 in der Mitte falten) ----------
+   Online-Turnier: QR-Code führt immer zum aktuellen Tisch mit dieser Nummer (?t=…&nr=…), gilt also für alle Runden. */
+function openSignPrint(){const n=S.rounds.length?Math.max(...S.rounds.map(r=>r.tables.length)):Math.max(1,sizesFor(Math.max(S.players.length,3)).length);
+ ui.sg=ui.sg||{n,mode:'kleben',fin:!!S.settings.fin,qr:true};ui.print='signs';renderPrint();}
+function sgSet(k,v){ui.sg[k]=v;renderPrint();}
+function signHTML(no,fold){const fin=no==='F',url=PF&&TID?location.origin+location.pathname+'?t='+TID+'&nr='+no:'';
+ const qr=url&&ui.sg.qr?`<div class="sg-qr">${QR.svg(url,'QR-Code: Tisch öffnen')}<span>Scannen: Ergebnisse<br>dieses Tisches eintragen</span></div>`:'';
+ const pip={1:[[2,2]],2:[[1,1],[3,3]],3:[[1,1],[2,2],[3,3]],4:[[1,1],[3,1],[1,3],[3,3]],5:[[1,1],[3,1],[2,2],[1,3],[3,3]],6:[[1,1],[3,1],[1,2],[3,2],[1,3],[3,3]]}[no];
+ const die=pip?`<svg class="sg-die" viewBox="0 0 40 40"><rect x="1.5" y="1.5" width="37" height="37" rx="8" fill="#fff" stroke="#111" stroke-width="2.4"/>${pip.map(([x,y])=>`<circle cx="${x*10}" cy="${y*10}" r="3.6" fill="#c3352b"/>`).join('')}</svg>`:'';
+ return`<div class="sign ${fold?'fold':''}"><div class="sg-in"><div class="sg-top">${LOGO('sg',1)}</div>${die}<div class="sg-l">${fin?'Finaltisch':'Tisch'}</div><div class="sg-no ${fin?'fin':''}">${fin?'🏆':no}</div><div class="sg-name">${esc(S.name)}</div>${qr}</div></div>`;}
+function renderSignPrint(el){const g=ui.sg,nos=Array.from({length:g.n},(_,i)=>i+1);if(g.fin)nos.push('F');const pages=[];
+ if(g.mode==='falt')nos.forEach(no=>pages.push(`<div class="tent"><div class="tent-h up">${signHTML(no,1)}</div><div class="fold-l">hier falten</div><div class="tent-h">${signHTML(no,1)}</div></div>`));
+ else for(let i=0;i<nos.length;i+=2)pages.push(`<div class="tent">${'<div class="tent-h">'+signHTML(nos[i])+'</div>'}${nos[i+1]!=null?'<div class="cut"></div><div class="tent-h">'+signHTML(nos[i+1])+'</div>':''}</div>`);
+ const off=!(window.claude&&typeof window.claude.use==='function');
+ el.innerHTML=`<div class="ptb"><div class="th"><h3>🪧 Tischschilder</h3><span class="badge">${pages.length} Seite${pages.length!==1?'n':''} A4</span></div>
+ <div class="seg" style="margin-top:8px"><button class="${g.mode==='kleben'?'on':''}" onclick="sgSet('mode','kleben')"><b>Zum Aufkleben</b><small>2 pro Blatt, durchschneiden</small></button><button class="${g.mode==='falt'?'on':''}" onclick="sgSet('mode','falt')"><b>Zum Aufstellen</b><small>1 pro Blatt, in der Mitte falten</small></button></div>
+ <div class="num-in" style="margin-top:8px"><span>Anzahl Tische</span><div><button onclick="sgSet('n',Math.max(1,ui.sg.n-1))">−</button><b>${g.n}</b><button onclick="sgSet('n',Math.min(40,ui.sg.n+1))">+</button></div></div>
+ <label><input type="checkbox" ${g.fin?'checked':''} onchange="sgSet('fin',this.checked)"> Zusätzlich Schild „Finale“</label>
+ ${PF&&TID?`<label><input type="checkbox" ${g.qr?'checked':''} onchange="sgSet('qr',this.checked)"> QR-Code: führt immer zum aktuellen Tisch mit dieser Nummer – Helfer tragen direkt ein</label>`:''}
+ <p class="hint">Tipp: Zum Aufkleben mit Klebeband oder Klarsichtfolie auf den Tisch, zum Aufstellen auf festerem Papier (160 g) drucken.${off?'':' <b>Hinweis:</b> In der Online-Version bei Claude ist Drucken gesperrt – zum Drucken die Offline-Datei öffnen.'}</p>
+ <div class="row"><button class="btn" onclick="doPrint()">🖨 Drucken</button><button class="btn ghost" onclick="closePrint()">Schließen</button></div></div>
+ <div class="pages">${pages.map(p=>`<div class="page">${p}</div>`).join('')}</div>`;
+ el.classList.add('show');}
 function openBlankPrint(){const s=S.settings;const n=Math.max(S.players.length,8);const per=Math.ceil(n/s.tableSize);const rounds=s.vorDurch||1;
  ui.bk=ui.bk||{n:per*rounds,cols:s.tableSize,rows:s.games,ko:false};ui.print='blank';renderPrint();}
 function bkStep(k,d,min,max){ui.bk[k]=Math.max(min,Math.min(max,ui.bk[k]+d));renderPrint();}
@@ -1421,7 +1457,7 @@ function confetti(){const c=document.getElementById('confetti'),x=c.getContext('
 
 /* ---------- Plattform: Konten, Turniere, Helfer, Zuschauer (Supabase) ---------- */
 const PFA=KEY.split(':')[0]+':auth';
-const pf={auth:(()=>{try{return JSON.parse(localStorage.getItem(PFA)||'null');}catch(e){return null;}})(),local:(()=>{try{return localStorage.getItem('schock-ohne-konto')==='1';}catch(e){return false;}})(),list:null,busy:false,err:'',rolle:null,view:null,join:PF?(QS.get('join')||''):'',goT:PF&&TID?(QS.get('tisch')||''):'',joinInfo:null,poll:null,srev:-1};
+const pf={auth:(()=>{try{return JSON.parse(localStorage.getItem(PFA)||'null');}catch(e){return null;}})(),local:(()=>{try{return localStorage.getItem('schock-ohne-konto')==='1';}catch(e){return false;}})(),list:null,busy:false,err:'',rolle:null,view:null,join:PF?(QS.get('join')||''):'',goT:PF&&TID?(QS.get('tisch')||''):'',goNr:PF&&TID?(QS.get('nr')||''):'',joinInfo:null,poll:null,srev:-1};
 function pfSaveAuth(a){pf.auth=a;try{a?localStorage.setItem(PFA,JSON.stringify(a)):localStorage.removeItem(PFA);}catch(e){}}
 async function pfRaw(path,o){o=o||{};const h={apikey:PF.key,'Content-Type':'application/json'};h.Authorization='Bearer '+(o.token||PF.key);
  const r=await fetch(PF.url+path,{method:o.method||'POST',headers:h,body:o.body!==undefined?JSON.stringify(o.body):undefined,signal:o.signal,cache:'no-store'});
@@ -1454,7 +1490,7 @@ async function pfLogin(f,neu){const email=f.email.value.trim(),pw=f.pw.value;pf.
   const r=neu?await pfRaw('/auth/v1/signup',{body:{email,password}}):await pfRaw('/auth/v1/token?grant_type=password',{body:{email,password}});
   if(!r.ok)throw new Error(pfMsg(r.j,'Anmeldung fehlgeschlagen'));
   const s=r.j.access_token?r.j:r.j.session;if(!s||!s.access_token)throw new Error('Konto angelegt – bitte jetzt anmelden.');
-  pfSession(s);pf.busy=false;const nx=QS.get('next');if(nx&&/^\?t=[0-9a-f-]{36}(&tisch=\w+)?$/.test(nx)){location.href=location.pathname+nx;return;}if(pf.join){render();const i=document.getElementById('pfjn');if(i)i.focus();return;}await pfLoad();}
+  pfSession(s);pf.busy=false;const nx=QS.get('next');if(nx&&/^\?t=[0-9a-f-]{36}(&(tisch|nr)=\w+)?$/.test(nx)){location.href=location.pathname+nx;return;}if(pf.join){render();const i=document.getElementById('pfjn');if(i)i.focus();return;}await pfLoad();}
  catch(e){pf.busy=false;pf.err=/invalid login/i.test(e.message)?'E-Mail oder Passwort stimmt nicht.':/already registered/i.test(e.message)?'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.':e.message;render();}}
 async function pfLogout(){try{await pfRaw('/auth/v1/logout',{token:pf.auth&&pf.auth.at});}catch(e){}pfSaveAuth(null);pf.list=null;location.href=location.pathname;}
 async function pfLoad(){pf.err='';try{pf.list=await rpc('schock_liste');}catch(e){if(e.code==='auth'){pf.list=null;}else pf.err=e.message;}render();}
@@ -1539,7 +1575,8 @@ function pfDoc(viewer){return{
     if(e.code==='auth'){cloud.doc=null;pfNoAccess(true);return;}if(cloud.state!=='slow'){cloud.state='slow';updCloud();}wait=5000;}
    pf.poll=setTimeout(tick,wait);};tick();}};}
 // Link vom QR-Code eines Spielzettels (?t=…&tisch=…): nach dem ersten Abgleich direkt diesen Tisch öffnen
-function pfGoTable(){if(!pf.goT)return;const t=findT(pf.goT);if(!t)return;pf.goT=null;ui.reveal=null;ui.tab='main';openT(t.id);
+function pfGoTable(){if(pf.goNr&&S.rounds.length){const r=cur(),nr=pf.goNr,x=nr==='F'?r.tables.find(()=>isFinR(r)):r.tables.find(t=>String(t.no)===nr);pf.goNr='';if(x)pf.goT=x.id;else{toast(nr==='F'?'Das Finale läuft noch nicht':'Diesen Tisch gibt es in der aktuellen Runde nicht');try{history.replaceState(null,'',location.pathname+'?t='+TID);}catch(e){}}}
+ if(!pf.goT)return;const t=findT(pf.goT);if(!t)return;pf.goT=null;ui.reveal=null;ui.tab='main';openT(t.id);
  try{history.replaceState(null,'',location.pathname+'?t='+TID);}catch(e){}}
 function pfNoAccess(login){modal(`<h3>${login?'🔑 Bitte anmelden':'🚫 Kein Zugriff'}</h3><p style="font-size:14px;line-height:1.5">${login?'Für dieses Turnier musst du angemeldet sein.':'Du gehörst nicht (mehr) zu diesem Turnier. Bitte die Turnierleitung um einen neuen Einladungslink.'}</p><div class="row"><button class="btn sm" onclick="location.href=location.pathname${login?"+'?next='+encodeURIComponent(location.search)":''}">${login?'Anmelden':'Zu meinen Turnieren'}</button></div>`);}
 async function pfInit(){
