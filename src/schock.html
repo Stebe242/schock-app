@@ -260,7 +260,7 @@ body.beamer #toast{display:none}
 .scanl div{padding:7px 2px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4}.scanl div b{display:inline-block;min-width:78px}
 .scanl .bad{background:rgba(220,38,38,.08)}
 p.warn{color:var(--red);font-size:13px;font-weight:600}
-.tent{height:268mm;display:flex;flex-direction:column}.tent-h{flex:1;display:flex;min-height:0}.tent-h.up{transform:rotate(180deg)}
+.tent{height:246mm;display:flex;flex-direction:column;break-inside:avoid}.tent-h{flex:1;display:flex;min-height:0}.tent-h.up{transform:rotate(180deg)}
 .fold-l{border-top:1px dashed #9a9a9a;text-align:center;font-size:8pt;color:#9a9a9a;line-height:1;padding-top:1mm;margin:1mm 0 -3mm}
 .sign{flex:1;border:1.4mm solid #111;border-radius:7mm;margin:1mm;display:flex;padding:1.6mm;color:#111}
 .sg-in{flex:1;border:.5mm solid #111;border-radius:5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
@@ -271,7 +271,7 @@ p.warn{color:var(--red);font-size:13px;font-weight:600}
 .sg-name{position:absolute;bottom:6mm;left:30mm;right:30mm;text-align:center;font-family:var(--head);font-weight:700;font-size:15pt;text-transform:uppercase;letter-spacing:2pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:.4mm solid #111;padding-top:2mm}
 .sg-qr{position:absolute;right:5mm;bottom:4mm;display:flex;align-items:flex-end;gap:2mm;font-size:6.5pt;color:#555;text-align:right;flex-direction:row-reverse}.sg-qr svg{width:21mm;height:21mm;display:block}
 .sign.fold .sg-no{font-size:175pt}
-.cert{height:268mm;display:flex}
+.cert{height:246mm;display:flex;break-inside:avoid}
 .cf{flex:1;border:2.6mm double #111;margin:2mm;display:flex;flex-direction:column;align-items:center;text-align:center;padding:16mm 14mm 12mm}
 .ci svg{height:32mm;width:auto}
 .cu{font-family:var(--head);font-weight:700;font-size:46pt;letter-spacing:8pt;text-transform:uppercase;margin-top:6mm;line-height:1}
@@ -360,7 +360,7 @@ body.modern .sdt select,body.modern .pick{background:#1b1e2b;color:var(--ink)}bo
 .ptb .row{flex-wrap:wrap;margin-top:8px}.ptb label{display:flex;align-items:center;gap:8px;margin:8px 0 0;color:var(--ink);font-size:14px}.ptb input{width:auto;margin:0}
 .pages{display:flex;flex-direction:column;align-items:center;gap:14px}
 .page{background:#fff;color:#111;width:210mm;max-width:100%;padding:10mm;box-shadow:0 6px 24px rgba(0,0,0,.4);font-family:Inter,system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.sheet{height:268mm;display:flex;flex-direction:column;overflow:hidden}.sheet.hp{height:129mm}
+.sheet{height:246mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid;page-break-inside:avoid}.sheet.hp{height:119mm}
 .cut{height:0;margin:4.5mm 0 4.5mm;border-top:1px dashed #9a9a9a;position:relative}
 .cut::after{content:'✂';position:absolute;left:-1mm;top:-3.2mm;font-size:9pt;color:#9a9a9a;background:#fff;padding-right:1mm}
 .sh-h{display:flex;align-items:center;gap:3.5mm;border-bottom:2px solid #111;padding-bottom:2mm;margin-bottom:2.5mm}
@@ -381,7 +381,7 @@ body.modern .sdt select,body.modern .pick{background:#1b1e2b;color:var(--ink)}bo
 .sh-g tfoot th,.sh-g tfoot td{border-top:2.5px solid #111;font-size:8pt;height:9mm;background:#f4f4f4;color:#333}
 .sh-i{font-size:7.8pt;color:#444;margin-top:1.8mm;line-height:1.35}
 .sh-sig{display:flex;justify-content:space-between;gap:6mm;font-size:8.5pt;margin-top:2.2mm;color:#333}
-.plan{height:268mm;display:flex;flex-direction:column;overflow:hidden}
+.plan{height:246mm;display:flex;flex-direction:column;overflow:hidden;break-inside:avoid}
 .plan .sh-t{font-size:20pt}
 .pg{display:grid;gap:4mm;align-content:start;margin-top:3mm}
 .pt{border:2px solid #111;border-radius:2.5mm;padding:2.5mm 3.5mm;break-inside:avoid}
