@@ -53,7 +53,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--red)}
 .num-in div{display:flex;align-items:center;justify-content:space-between}
 .num-in b{font-family:var(--head);font-size:22px}
 .num-in button{width:38px;height:38px;border-radius:50%;border:0;background:#fff;font-size:22px;font-weight:700;color:var(--red);box-shadow:0 1px 3px rgba(0,0,0,.15);cursor:pointer}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--cream);padding:5px;border-radius:12px;margin-bottom:10px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:var(--cream);padding:5px;border-radius:12px;margin-bottom:10px}
 .seg.seg3{grid-template-columns:1fr 1fr 1fr}.seg.seg4{grid-template-columns:1fr 1fr}
 .seg button{font:inherit;border:0;background:transparent;border-radius:9px;padding:9px 6px;cursor:pointer;color:var(--muted);text-align:center}
 .seg button b{display:block;font-family:var(--head);font-size:16px;color:var(--ink)}
@@ -470,13 +470,144 @@ body.modern .bt .br{color:#c4b5fd}body.modern .bt .bn{text-transform:none;letter
 body.modern .btick b,body.modern .bsh,body.modern .bsr b,body.modern .bnames div b,body.modern .brest span b,body.modern .bset .big{color:#c4b5fd}
 body.modern .bside,body.modern .btick{background:rgba(255,255,255,.045);border:1px solid var(--line)}
 body.modern .bx button{background:#1b1e2b}
+/* ===== LIQUID GLAS (aus den Modern-Regeln abgeleitet + Glas-Eigenheiten) ===== */
+body.glas .brp{background:rgba(255,255,255,.04);border:1px solid var(--line)}
+body.glas .brph span,body.glas .bri b{color:#b8e2ff}
+body.glas .bdots i.on{background:#b8e2ff}
+body.glas .pfit{background:rgba(255,255,255,.06)}
+body.glas .mini button{background:rgba(255,255,255,.08);color:var(--ink)}
+body.glas .mini button.on{background:var(--grad);color:#fff}
+body.glas .swt .knob{background:rgba(255,255,255,.2)}
+body.glas .sdt select,body.glas .pick{background:#142033;color:var(--ink)}
+body.glas .rtab.on{background:#b8e2ff;color:#111}
+/* ================= MODERN-DESIGN ================= */
+body.glas{--head:-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,system-ui,sans-serif;--on:#eef0f6;--felt:#07101c;--paper:rgba(255,255,255,.055);--cream:rgba(255,255,255,.06);--ink:#eef0f6;--muted:#8d93a8;--red:#7cc4ff;--red2:#2f8fd8;--gold:#fbbf24;--green:#34d399;--line:rgba(255,255,255,.1);--advbg:rgba(52,211,153,.13);--grad:linear-gradient(135deg,#7cc4ff 0%,#22d3ee 100%);
+ background:#07101c;background-image:radial-gradient(70vw 60vh at 0% -10%,rgba(56,140,255,.32),transparent 60%),radial-gradient(60vw 60vh at 110% 0%,rgba(34,211,238,.2),transparent 60%),radial-gradient(70vw 60vh at 50% 125%,rgba(0,190,200,.16),transparent 60%);background-attachment:fixed;color:var(--ink)}
+body.glas header h1{text-transform:none;letter-spacing:-.02em;font-size:24px}
+body.glas h2,body.glas h3{letter-spacing:-.01em}
+body.glas .card{background:var(--paper);border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:18px}
+body.glas input,body.glas textarea{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--ink)}
+body.glas input:focus,body.glas textarea:focus{border-color:#7cc4ff;box-shadow:0 0 0 3px rgba(124,196,255,.25)}
+body.glas .num-in button{background:rgba(255,255,255,.08);color:#b8e2ff;box-shadow:none}
+body.glas .num-in button.btn{background:transparent;color:#b8e2ff}
+body.glas .seg button.on{background:rgba(124,196,255,.22);box-shadow:inset 0 0 0 1px rgba(124,196,255,.6)}
+body.glas .seg button.on b{color:#fff}
+body.glas .btn{background:var(--grad);box-shadow:0 8px 28px rgba(56,140,255,.35);border-radius:14px}
+body.glas .btn:active{transform:scale(.98);box-shadow:0 4px 14px rgba(56,140,255,.3)}
+body.glas .btn[disabled]{background:rgba(255,255,255,.08);color:var(--muted);box-shadow:none;opacity:1}
+body.glas .btn.ghost{background:rgba(255,255,255,.03);color:#b8e2ff;box-shadow:inset 0 0 0 1px rgba(196,181,253,.35)}
+body.glas .btn.gold{background:linear-gradient(135deg,#fbbf24,#5eead4);color:#16121f;box-shadow:0 8px 28px rgba(94,234,212,.35)}
+body.glas .btn.big{letter-spacing:0;text-transform:none;font-size:19px}
+body.glas .badge{background:var(--grad)}
+body.glas .preview{background:rgba(124,196,255,.1);border:1px solid rgba(124,196,255,.3);color:var(--ink)}
+body.glas .tcard{border-top:1px solid var(--line);position:relative}
+body.glas .tcard::before,body.glas .bcard::before{content:'';position:absolute;left:16px;right:16px;top:-1px;height:2px;border-radius:2px;background:var(--grad)}
+body.glas .bcard.fin::before,body.glas .tcard.fin::before{background:linear-gradient(90deg,#fbbf24,#5eead4)}
+body.glas .tcard:hover{border-color:rgba(124,196,255,.5)}
+body.glas .tl li.adv,body.glas .brow.adv{color:#6ee7b7}
+body.glas .stand tr.adv td{color:#6ee7b7}
+body.glas .prog,body.glas .bprog{background:rgba(255,255,255,.08)}
+body.glas .prog div,body.glas .bprog div{background:var(--grad)}
+body.glas .chip{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--ink)}
+body.glas .chip.on{background:var(--grad);border-color:transparent;color:#fff}
+body.glas .chip.won{background:linear-gradient(135deg,#10b981,#34d399);border-color:transparent;color:#05261a}
+body.glas .chip.b1{background:rgba(251,191,36,.14);border-color:#fbbf24}
+body.glas .chip.b2{background:#fbbf24;border-color:#fbbf24;color:#1a1405}
+body.glas .bon{color:#fbbf24}
+body.glas .game.done{background:rgba(255,255,255,.025);box-shadow:none}
+body.glas .loser{color:#5eead4}
+body.glas .open{background:rgba(255,255,255,.07)}
+body.glas .warnc{border:1px solid #5eead4;box-shadow:0 0 0 3px rgba(94,234,212,.15),0 12px 40px rgba(0,0,0,.35)}
+body.glas .drum,body.glas .bdrum{background:rgba(0,0,0,.35);border:1px solid var(--line)}
+body.glas .dn{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.glas .dt{color:#b8e2ff}
+body.glas nav{background:rgba(14,20,38,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+body.glas nav button{color:#6b7085}
+body.glas nav button.on{color:#b8e2ff}
+body.glas #toast{background:#142033;border:1px solid var(--line);color:#fff}
+body.glas #modal{background:rgba(5,6,10,.7);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.glas #modal .card{background:rgba(18,26,44,.86)}
+body.glas .rank tr.alive td{color:#6ee7b7}
+body.glas .p1 .blk{background:linear-gradient(180deg,#fde68a,#f59e0b)}
+body.glas .p2 .blk{background:linear-gradient(180deg,#e5e7eb,#9ca3af)}
+body.glas .p3 .blk{background:linear-gradient(180deg,#fdba74,#c2410c)}
+body.glas .pod .blk{color:#111;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+body.glas .champ .t,body.glas .bdone .t{color:#b8e2ff}
+body.glas .champ .w,body.glas .bdone .w{background:linear-gradient(135deg,#fde68a,#5eead4 55%,#7cc4ff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+body.glas.beamer{background:#07101c;background-image:radial-gradient(70vw 60vh at 0% -10%,rgba(56,140,255,.3),transparent 60%),radial-gradient(60vw 60vh at 110% 0%,rgba(34,211,238,.18),transparent 60%)}
+body.glas .bcard{position:relative;border-top:1px solid var(--line);border:1px solid var(--line);box-shadow:0 .5em 2em rgba(0,0,0,.35);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+body.glas .bt .br{color:#b8e2ff}
+body.glas .bt .bn{text-transform:none;letter-spacing:-.02em}
+body.glas .btick b,body.glas .bsh,body.glas .bsr b,body.glas .bnames div b,body.glas .brest span b,body.glas .bset .big{color:#b8e2ff}
+body.glas .bside,body.glas .btick{background:rgba(255,255,255,.045);border:1px solid var(--line)}
+body.glas .bx button{background:#142033}
+/* ---- Liquid Glas: durchscheinende Flächen mit Lichtkante auf farbigem Verlauf (wie StagePilot) ---- */
+body.glas{--glass-hi:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.06);--glass-blur:blur(22px) saturate(175%);--grad:linear-gradient(180deg,#b9e3ff,#7cc4ff);
+ background:radial-gradient(60vmax 50vmax at 8% 4%,rgba(88,101,242,.5),transparent 60%),radial-gradient(55vmax 45vmax at 95% 18%,rgba(0,190,200,.4),transparent 62%),radial-gradient(60vmax 55vmax at 70% 100%,rgba(236,72,153,.28),transparent 60%),radial-gradient(50vmax 40vmax at 0% 90%,rgba(245,158,11,.18),transparent 60%),#0a0f1f;background-attachment:fixed}
+body.glas .card,body.glas .bcard,body.glas .bside,body.glas .btick{background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 55%,rgba(255,255,255,.07));-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid rgba(255,255,255,.17);box-shadow:var(--glass-hi),0 10px 30px rgba(0,0,0,.22);border-radius:22px}
+body.glas .bcard{border-radius:.7em}
+body.glas #modal .card{background:linear-gradient(135deg,rgba(40,52,84,.78),rgba(20,28,50,.82));border-color:rgba(255,255,255,.2)}
+body.glas .btn{color:#04121f;border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 18px rgba(124,196,255,.3)}
+body.glas .btn.ghost,body.glas .btn.onfelt{color:#b8e2ff;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.18)}
+body.glas .btn.gold{background:linear-gradient(180deg,#fde68a,#fbbf24);color:#1a1405;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 6px 18px rgba(251,191,36,.3)}
+body.glas .chip{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+body.glas .chip.on{color:#04121f}body.glas .badge{color:#04121f}
+body.glas .tl li,body.glas .stand tr{border-color:rgba(255,255,255,.08)}
+body.glas nav{background:rgba(18,22,42,.6);-webkit-backdrop-filter:blur(26px) saturate(185%);backdrop-filter:blur(26px) saturate(185%);border-top:1px solid rgba(255,255,255,.14)}
+@media (max-width:720px){body.glas nav{left:10px;right:10px;bottom:calc(6px + env(safe-area-inset-bottom));padding:5px;border-radius:30px;border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 34px rgba(0,0,0,.4)}
+ body.glas nav button{border-radius:24px}body.glas nav button.on{background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}body.glas{padding-bottom:96px}}
+body.glas #toast{background:rgba(30,40,70,.7);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid rgba(255,255,255,.2)}
+body.glas #modal{background:rgba(4,6,16,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body.glas.beamer{background:radial-gradient(70vw 60vh at 0% -10%,rgba(88,101,242,.45),transparent 60%),radial-gradient(60vw 60vh at 110% 0%,rgba(0,190,200,.32),transparent 60%),radial-gradient(60vw 60vh at 60% 120%,rgba(236,72,153,.22),transparent 60%),#0a0f1f}
+body.glas .preview{background:rgba(124,196,255,.1);border:1px solid rgba(184,226,255,.28)}
+/* ---- Liquid Glas hell: Milchglas auf Blau-Türkis, dunkle Schrift ---- */
+body.glas.light{--on:#0f1c2a;--felt:#eaf3f8;--paper:rgba(255,255,255,.6);--cream:rgba(255,255,255,.55);--ink:#0f1c2a;--muted:#4b5e70;--red:#0a7ea4;--red2:#086a8a;--gold:#b7791f;--green:#1d8556;--line:rgba(15,40,70,.12);--advbg:rgba(29,133,86,.12);--grad:linear-gradient(180deg,#1ba9d8,#0a7ea4);--glass-hi:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.3);
+ background:radial-gradient(75vmax 55vmax at 0% -5%,rgba(56,140,255,.36),transparent 62%),radial-gradient(70vmax 55vmax at 105% 100%,rgba(20,200,200,.32),transparent 62%),radial-gradient(50vmax 40vmax at 90% 10%,rgba(236,72,153,.12),transparent 60%),linear-gradient(180deg,#f3f8fc,#e2eef6);background-attachment:fixed;color:var(--ink)}
+body.glas.light .card,body.glas.light .bcard,body.glas.light .bside,body.glas.light .btick{background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(255,255,255,.5) 55%,rgba(255,255,255,.62));border-color:rgba(255,255,255,.88);box-shadow:var(--glass-hi),0 8px 26px rgba(20,50,80,.1)}
+body.glas.light #modal .card{background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(255,255,255,.82))}
+body.glas.light .btn{color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(10,126,164,.25)}
+body.glas.light .btn.ghost,body.glas.light .btn.onfelt{color:#0a7ea4;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(10,126,164,.35),inset 0 1px 0 #fff}
+body.glas.light .btn[disabled]{background:rgba(15,40,70,.08);color:var(--muted)}
+body.glas.light .btn.gold{color:#2a1d02}
+body.glas.light .chip{background:rgba(255,255,255,.7);border-color:rgba(15,40,70,.12);color:var(--ink);box-shadow:inset 0 1px 0 #fff}
+body.glas.light .chip.on,body.glas.light .badge{color:#fff}
+body.glas.light .chip.won{color:#05261a}
+body.glas.light .chip.b1{background:rgba(251,191,36,.18);border-color:#d69e2e}
+body.glas.light input,body.glas.light textarea{background:rgba(255,255,255,.8);border-color:rgba(15,40,70,.16);color:var(--ink)}
+body.glas.light .sdt select,body.glas.light .pick,body.glas.light select{background:#fff;color:#0f1c2a}
+body.glas.light .num-in button,body.glas.light .mini button{background:rgba(255,255,255,.8);color:#0a7ea4}
+body.glas.light .num-in button.btn{background:transparent;color:#0a7ea4}
+body.glas.light .mini button.on{color:#fff}
+body.glas.light .swt .knob{background:rgba(15,40,70,.15)}
+body.glas.light .seg button.on{background:rgba(10,126,164,.12);box-shadow:inset 0 0 0 1px rgba(10,126,164,.5)}body.glas.light .seg button.on b{color:#0a5d7a}
+body.glas.light .tl li.adv,body.glas.light .brow.adv,body.glas.light .stand tr.adv td,body.glas.light .rank tr.alive td{color:#13784a}
+body.glas.light .loser{color:#b42318}body.glas.light .bon{color:#a16207}
+body.glas.light .open,body.glas.light .game.done{background:rgba(255,255,255,.45)}
+body.glas.light .warnc{border-color:#0a7ea4;box-shadow:0 0 0 3px rgba(10,126,164,.15),0 8px 26px rgba(20,50,80,.1)}
+body.glas.light .drum,body.glas.light .bdrum{background:rgba(255,255,255,.55)}
+body.glas.light .dt,body.glas.light .champ .t,body.glas.light .bdone .t,body.glas.light .bt .br,body.glas.light .btick b,body.glas.light .bsh,body.glas.light .bsr b,body.glas.light .bnames div b,body.glas.light .brest span b,body.glas.light .bset .big,body.glas.light .brph span,body.glas.light .bri b{color:#0a7ea4}
+body.glas.light .champ .w,body.glas.light .bdone .w{background:linear-gradient(135deg,#b7791f,#0a7ea4);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.glas.light nav{background:rgba(255,255,255,.62);border-color:rgba(15,40,70,.1)}
+body.glas.light nav button{color:#5b6b7c}body.glas.light nav button.on{color:#0a7ea4}
+@media (max-width:720px){body.glas.light nav{border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 12px 30px rgba(20,50,80,.18)}body.glas.light nav button.on{background:rgba(10,126,164,.1)}}
+body.glas.light #toast{background:rgba(255,255,255,.85);color:#0f1c2a;border-color:rgba(15,40,70,.12)}
+body.glas.light #modal{background:rgba(20,40,60,.22)}
+body.glas.light .prog,body.glas.light .bprog{background:rgba(15,40,70,.1)}
+body.glas.light .preview{background:rgba(255,255,255,.5);border-color:rgba(10,126,164,.25);color:var(--ink)}
+body.glas.light.beamer{background:radial-gradient(70vw 60vh at 0% -10%,rgba(56,140,255,.35),transparent 60%),radial-gradient(60vw 60vh at 110% 0%,rgba(20,200,200,.3),transparent 60%),linear-gradient(180deg,#f3f8fc,#e2eef6)}
+body.glas.light .bx button{background:rgba(255,255,255,.8);color:#0f1c2a}
+body.glas.light .p1 .blk,body.glas.light .p2 .blk,body.glas.light .p3 .blk{color:#111}
+body.glas.light .sw.g{background:linear-gradient(135deg,#bcd9ff,#bff0ef)}
+body.glas .hlogo svg{filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
 
-.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
 .theme{border:2px solid transparent;border-radius:14px;padding:0;overflow:hidden;cursor:pointer;background:none;font:inherit;text-align:left}
 .theme.on{border-color:var(--red)}
 .theme .sw{height:64px;display:flex;align-items:center;justify-content:center;gap:6px}
 .theme .sw i{width:28px;height:18px;border-radius:5px;display:block}
 .theme b{display:block;padding:8px 10px;font-size:14px;color:var(--ink);background:var(--cream)}
+.sw.g{background:linear-gradient(135deg,#5865f2,#00bec8 55%,#ec4899)}.sw.g i{background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .sw.k{background:radial-gradient(ellipse at 50% 0,#1d6a4a,#0e3b2c)}.sw.k i:nth-child(1){background:#fffaf0}.sw.k i:nth-child(2){background:#c3352b}.sw.k i:nth-child(3){background:#e2b54b}
 .sw.m{background:#0b0d12;background-image:radial-gradient(circle at 0 0,rgba(124,92,255,.6),transparent 60%),radial-gradient(circle at 100% 0,rgba(34,211,238,.4),transparent 60%)}.sw.m i:nth-child(1){background:rgba(255,255,255,.15)}.sw.m i:nth-child(2){background:linear-gradient(135deg,#8b6cff,#22d3ee)}.sw.m i:nth-child(3){background:#f472b6}
 </style>
@@ -619,6 +750,7 @@ function preset(k){if(S.rounds.length)return;const s=S.settings;
  if(k==='liga')Object.assign(s,{wert:'platz',tableSize:4,vorDurch:3,games:10,vorCut:'gesamt',end:false,fin:false});
  if(k==='schnell')Object.assign(s,{wert:'verl',tableSize:4,vorDurch:2,games:4,vorCut:'gesamt',vorAdv:5,tieExpand:false,end:false,fin:true,finF:'ko'});
  render();toast('Vorlage übernommen – du kannst alles noch anpassen');}
+function toneSeg(){const c=toneChoice();return`<div class="lbl" style="margin-top:10px">Hell oder dunkel <span style="text-transform:none;font-weight:500">– nur dieses Gerät</span></div><div class="seg">${[['auto','Automatisch','wie das Handy'],['hell','Hell','Tageslicht'],['dunkel','Dunkel','abends, Beamer']].map(([k,l,s])=>`<button class="${c===k?'on':''}" onclick="setTone('${k}')"><b>${l}</b><small>${s}</small></button>`).join('')}</div>`;}
 function sw(on,fn,label,sub){return`<button class="swt ${on?'on':''}" onclick="${fn}" role="switch" aria-checked="${on}"><span class="knob"></span><span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span></button>`;}
 function segC(k,opts){return`<div class="seg ${opts.length===3?'seg3':''}">${opts.map(([v,a,b])=>`<button class="${S.settings[k]===v?'on':''}" onclick="cfg('${k}','${v}')"><b>${a}</b>${b?`<small>${b}</small>`:''}</button>`).join('')}</div>`;}
 function setupCfg(){const s=S.settings,pts=isPts(),W1=pts?'Hälften':'Spiele';
@@ -758,9 +890,18 @@ function renderPrint(){const el=document.getElementById('print');if(!ui.print||u
  <div class="row"><button class="btn" onclick="doPrint()">🖨 Drucken</button><button class="btn ghost" onclick="closePrint()">Schließen</button></div></div>
  <div class="pages">${pages.map(p=>`<div class="page">${p}</div>`).join('')}</div>`;
  el.classList.add('show');}
+// Design: 'glas' (Standard, Liquid Glas), 'klassik' (Kneipe), 'modern'. Gilt fürs Turnier (alle Geräte, Beamer).
+// Hell/Dunkel beim Glas-Design ist eine Geräte-Einstellung: automatisch wie das Handy, oder fest.
+const theme=()=>S.theme==='klassik'||S.theme==='modern'?S.theme:'glas';
+const TONK='schock-ton',lightQ=matchMedia('(prefers-color-scheme: light)');
+const toneChoice=()=>{try{const v=localStorage.getItem(TONK);return v==='hell'||v==='dunkel'?v:'auto';}catch(e){return'auto';}};
+const glasLight=()=>{const c=toneChoice();return c==='hell'||(c==='auto'&&lightQ.matches);};
+function setTone(v){try{v==='auto'?localStorage.removeItem(TONK):localStorage.setItem(TONK,v);}catch(e){}applyTheme();render();}
+function applyTheme(){const t=theme(),b=document.body.classList;b.toggle('modern',t==='modern');b.toggle('glas',t==='glas');b.toggle('light',t==='glas'&&glasLight());themeChrome();}
+try{lightQ.addEventListener('change',()=>{if(theme()==='glas'&&toneChoice()==='auto')applyTheme();});}catch(e){}
 function setTheme(v){S.theme=v;render();}
 // Safari färbt Statusleiste/Adressleiste nach theme-color bzw. dem Seitenhintergrund – beides an das Design anpassen
-function themeChrome(){const mod=S.theme==='modern',c=mod?'#0b0d12':'#16603d';const m=document.querySelector('meta[name=theme-color]');if(m&&m.content!==c)m.content=c;document.documentElement.style.backgroundColor=mod?'#0b0d12':'#0b3322';}
+function themeChrome(){const t=theme(),lt=t==='glas'&&glasLight(),c=t==='modern'?'#0b0d12':t==='glas'?(lt?'#eaf3f8':'#0a0f1f'):'#16603d';const m=document.querySelector('meta[name=theme-color]');if(m&&m.content!==c)m.content=c;document.documentElement.style.backgroundColor=t==='modern'?'#0b0d12':t==='glas'?(lt?'#eaf3f8':'#0a0f1f'):'#0b3322';document.documentElement.style.colorScheme=lt||t==='klassik'?'light':'dark';}
 function setBonus(v){if(S.rounds.length)return;S.settings.bonus=v;render();}
 function extraRound(){S.settings.rounds=S.rounds.length+1;render();}
 function resetSt(tid){findT(tid).st={};render();}
@@ -823,7 +964,7 @@ function preview(){const s=S.settings,n=S.players.length;if(n<3)return'Mindesten
 function vSetup(){const n=S.players.length,pts=isPts();return`<div class="setup-grid"><div>
 <section class="card"><h2>Turnier</h2>
  <label>Name des Turniers<input value="${esc(S.name)}" onchange="S.name=this.value.trim()||'Schock-Turnier';render()"></label>
- <div class="lbl" style="margin-top:0">Design</div><div class="seg"><button class="${S.theme!=='modern'?'on':''}" onclick="setTheme('klassik')"><b>Kneipe</b><small>Filz-Grün, klassisch</small></button><button class="${S.theme==='modern'?'on':''}" onclick="setTheme('modern')"><b>Modern</b><small>Dunkel, Neon</small></button></div>
+ <div class="lbl" style="margin-top:0">Design</div><div class="seg"><button class="${theme()==='glas'?'on':''}" onclick="setTheme('glas')"><b>Liquid Glas</b><small>Hell & dunkel, Standard</small></button><button class="${theme()==='klassik'?'on':''}" onclick="setTheme('klassik')"><b>Kneipe</b><small>Filz-Grün, klassisch</small></button><button class="${theme()==='modern'?'on':''}" onclick="setTheme('modern')"><b>Modern</b><small>Dunkel, Neon</small></button></div>${theme()==='glas'?toneSeg():''}
  ${setupCfg()}
  <div class="preview">${preview()}</div>
 </section>${cashCard()}</div><div>
@@ -916,8 +1057,9 @@ function vDone(){const rk=finalOrder().map(id=>P(id).name);
  <div class="card menu"><button class="btn gold" onclick="openFinalPrint()">🖨 Urkunden & Ergebnisliste drucken</button><button class="btn" onclick="resetAll(true)">🔁 Neues Turnier, gleiche Spieler</button><button class="btn ghost" onclick="undoRound()">↩︎ Zurück zur letzten Runde (korrigieren)</button></div>`;}
 function vMenu(){const ri=S.rounds.length;return`<div class="rhead"><div><small>Turnier</small><h2>Menü</h2></div></div>
  <div class="card"><h3 style="margin-bottom:10px">🎨 Design</h3><div class="themes" style="margin:0">
- <button class="theme ${S.theme!=='modern'?'on':''}" onclick="setTheme('klassik')"><div class="sw k"><i></i><i></i><i></i></div><b>Kneipe (klassisch)</b></button>
- <button class="theme ${S.theme==='modern'?'on':''}" onclick="setTheme('modern')"><div class="sw m"><i></i><i></i><i></i></div><b>Modern (Neon)</b></button></div></div>
+ <button class="theme ${theme()==='glas'?'on':''}" onclick="setTheme('glas')"><div class="sw g"><i></i><i></i><i></i></div><b>Liquid Glas</b></button>
+ <button class="theme ${theme()==='klassik'?'on':''}" onclick="setTheme('klassik')"><div class="sw k"><i></i><i></i><i></i></div><b>Kneipe (klassisch)</b></button>
+ <button class="theme ${theme()==='modern'?'on':''}" onclick="setTheme('modern')"><div class="sw m"><i></i><i></i><i></i></div><b>Modern (Neon)</b></button></div>${theme()==='glas'?toneSeg():''}</div>
  <div class="card menu">
  <button class="btn" onclick="beamerHelp()">📽 Beamer-Ansicht</button>
  ${PF&&TID?`<button class="btn ghost" onclick="pfShare()">👥 Helfer & Zuschauer${pf.rolle==='helfer'?' (du bist Helfer)':''}</button><button class="btn ghost" onclick="location.href=location.pathname">🏠 Meine Turniere</button>`:PF?`<button class="btn ghost" onclick="pfLocal(false)">🏠 Anmelden & Online-Turniere</button>`:`<button class="btn ghost" onclick="phoneHelp()">📱 Handy verbinden${cloud.doc?' (Live-Sync)':''}</button>`}
@@ -1033,7 +1175,7 @@ function syncFromStore(){const raw=readStore();if(!raw||raw===lastRaw)return;con
  render();}
 
 function render(){if(PF&&pfHubOn()){pfRenderHub();return;}save();if(ui.tab==='rang'&&(!S.rounds.length||S.phase==='done'))ui.tab='main';
- document.body.classList.toggle('beamer',ui.beamer);document.body.classList.toggle('modern',S.theme==='modern');themeChrome();
+ document.body.classList.toggle('beamer',ui.beamer);applyTheme();
  const a=document.getElementById('app');
  if(ui.beamer){a.innerHTML=vBeamer();requestAnimationFrame(fitBeamer);return;}
  document.getElementById('tname').textContent=S.name;document.getElementById('hlogo').innerHTML=LOGO('lgh');
@@ -1537,7 +1679,7 @@ function pfLoginForm(){return`<form class="pff" onsubmit="event.preventDefault()
  ${pf.err?`<p class="pferr">${esc(pf.err)}</p>`:''}
  <div class="row"><button class="btn" ${pf.busy?'disabled':''}>Anmelden</button><button type="button" class="btn ghost" ${pf.busy?'disabled':''} onclick="pfLogin(this.form,true)">Konto anlegen</button></div>
  <p class="hint">Neues Konto: E-Mail und ein Passwort mit mindestens 10 Zeichen eintragen, dann „Konto anlegen“.</p></form>`;}
-function pfRenderHub(){document.body.classList.remove('beamer');document.body.classList.toggle('modern',S.theme==='modern');themeChrome();
+function pfRenderHub(){document.body.classList.remove('beamer');applyTheme();
  document.getElementById('tname').textContent='Schock-Turnier';document.getElementById('hlogo').innerHTML=LOGO('lgh');
  document.getElementById('tsub').textContent=pf.auth?pf.auth.email:'Turniere online ausrichten';const nav=document.getElementById('nav');if(nav)nav.innerHTML='';
  const a=document.getElementById('app');let h='';
