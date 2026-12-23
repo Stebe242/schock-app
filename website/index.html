@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schock-Turnier – die App für euer Schockturnier</title>
+<meta name="description" content="Schock-Turniere ohne Zettelchaos: Auslosung per Tipp, Spielzettel mit QR-Code, Ergebnisse vom Handy oder per Foto, Beamer-Ansicht, Live-Rangliste, Stechen, Preisgeld und Urkunden. Läuft im Browser auf Handy, Tablet und PC.">
+<meta name="theme-color" content="#0b3322">
+<link rel="icon" href="img/logo.webp">
+<style>
+:root{--bg:#081f15;--bg2:#0b2a1c;--felt:#16603d;--panel:#0f3324;--line:#235a40;--text:#f7f0e1;--muted:#b9cbbf;--red:#c3352b;--red2:#e0493e;--gold:#e7b84b;--cream:#f7f0e1;--radius:20px;--max:1180px;--head:Oswald,"Arial Narrow","Roboto Condensed",sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+html,body{overflow-x:clip}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}img{max-width:100%;height:auto;display:block}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+h1,h2,h3{line-height:1.1;margin:0}
+h1,h2{font-family:var(--head);font-weight:700;text-transform:uppercase;letter-spacing:.01em}
+h2{font-size:clamp(28px,3.6vw,44px)}h3{font-size:20px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.lead{font-size:clamp(17px,1.6vw,20px);color:var(--muted);max-width:720px}
+.hl{color:var(--gold)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 26px;border-radius:14px;font-weight:700;text-decoration:none;border:1px solid transparent;transition:transform .15s,box-shadow .2s,background .2s;white-space:nowrap}
+.btn:hover{transform:translateY(-2px)}
+.btn.primary{background:linear-gradient(180deg,var(--red2),var(--red));color:#fff;box-shadow:0 10px 30px rgba(195,53,43,.4)}
+.btn.primary:hover{box-shadow:0 14px 40px rgba(195,53,43,.55)}
+.btn.ghost{border-color:#3b6e55;background:rgba(255,255,255,.04)}
+.btn.ghost:hover{background:rgba(255,255,255,.09)}
+section{padding:100px 0;position:relative}
+.center{text-align:center}.center .lead{margin-left:auto;margin-right:auto}
+.felt{background:radial-gradient(900px 500px at 20% 0%,rgba(42,138,88,.35),transparent 70%),radial-gradient(800px 500px at 90% 100%,rgba(22,96,61,.5),transparent 70%),var(--bg2)}
+
+/* Navigation */
+nav.top{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .25s,border-color .25s;border-bottom:1px solid transparent;padding-top:env(safe-area-inset-top)}
+nav.top.solid{background:rgba(8,31,21,.82);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3);border-color:rgba(255,255,255,.07)}
+nav.top .wrap{display:flex;align-items:center;gap:26px;height:72px}
+nav.top .logo{display:flex;align-items:center;gap:12px;text-decoration:none}
+nav.top .logo img{height:40px;width:40px;border-radius:10px}
+nav.top .logo span{font-family:var(--head);font-weight:700;font-size:22px;text-transform:uppercase;letter-spacing:.03em}
+nav.top .links{display:flex;gap:24px;margin-left:auto;font-size:15px;font-weight:600}
+nav.top .links a{text-decoration:none;color:var(--muted)}nav.top .links a:hover{color:var(--text)}
+nav.top .btn{padding:10px 18px;font-size:15px}
+@media(max-width:900px){nav.top .links{display:none}nav.top .btn{margin-left:auto}}
+
+/* Hero */
+.hero{padding:140px 0 70px;overflow:hidden;position:relative}
+.hero::before{content:"";position:absolute;inset:-20% -10% auto;height:900px;background:radial-gradient(600px 380px at 15% 25%,rgba(42,138,88,.45),transparent 70%),radial-gradient(600px 380px at 85% 10%,rgba(231,184,75,.14),transparent 70%),radial-gradient(500px 300px at 60% 70%,rgba(195,53,43,.14),transparent 70%);pointer-events:none}
+.hero .grid{display:grid;grid-template-columns:1fr 1.15fr;gap:56px;align-items:center;position:relative}
+.hero h1{font-size:clamp(36px,4.6vw,60px);margin:16px 0 20px;letter-spacing:0}
+.hero .cta{display:flex;gap:14px;flex-wrap:wrap;margin:30px 0 24px}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font-size:14px;font-weight:600;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:#e6eee8}
+.stack{position:relative;padding-bottom:40px}
+.browser{border-radius:14px;overflow:hidden;background:#0d1f17;border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 90px rgba(0,0,0,.6);transform:perspective(1600px) rotateY(-8deg) rotateX(3deg);transform-origin:left center}
+.browser .bar{height:28px;display:flex;align-items:center;gap:7px;padding:0 12px;background:#10261c;border-bottom:1px solid rgba(255,255,255,.06)}
+.browser .bar i{width:10px;height:10px;border-radius:50%}.browser .bar i:nth-child(1){background:#ff5f57}.browser .bar i:nth-child(2){background:#febc2e}.browser .bar i:nth-child(3){background:#28c840}
+.phone{border-radius:38px;padding:9px;background:linear-gradient(145deg,#2c3a33,#0a130f);box-shadow:0 30px 70px rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.12)}
+.phone img{border-radius:30px}
+.stack .phone{position:absolute;width:31%;right:-3%;bottom:-30px}
+@media(max-width:960px){.hero .grid{grid-template-columns:1fr}.browser{transform:none}.stack .phone{width:36%;right:-6px;bottom:-20px}}
+
+/* Fakten */
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:70px}
+.fact{padding:22px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid rgba(255,255,255,.08)}
+.fact strong{display:block;font-family:var(--head);font-size:26px;text-transform:uppercase;color:var(--gold)}.fact span{color:var(--muted);font-size:15px}
+@media(max-width:860px){.facts{grid-template-columns:1fr 1fr}}@media(max-width:560px){.facts{grid-template-columns:1fr}.fact strong{font-size:22px}nav.top .logo span{font-size:18px}}
+
+/* Ablauf */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:50px;counter-reset:s}
+.step{padding:26px 22px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--line);position:relative}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:-18px;left:22px;width:40px;height:40px;border-radius:10px;background:var(--cream);color:var(--red);font-family:var(--head);font-weight:700;font-size:22px;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.step h3{margin:12px 0 8px}.step p{margin:0;color:var(--muted);font-size:15.5px}
+@media(max-width:960px){.steps{grid-template-columns:1fr 1fr;row-gap:36px}}@media(max-width:560px){.steps{grid-template-columns:1fr}}
+
+/* Funktionen */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:50px}
+.card{padding:26px;border-radius:var(--radius);background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.09)}
+.card .ic{font-size:28px;line-height:1;margin-bottom:12px}
+.card h3{margin-bottom:8px}.card p{margin:0;color:var(--muted);font-size:15.5px}
+.card ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:15px}
+@media(max-width:960px){.cards{grid-template-columns:1fr 1fr}}@media(max-width:600px){.cards{grid-template-columns:1fr}}
+
+/* Zweispalter mit Bild */
+.split{display:grid;grid-template-columns:1fr 1.15fr;gap:60px;align-items:center}
+.split.rev{grid-template-columns:1.15fr 1fr}.split.rev .txt{order:2}
+.split .txt p{color:var(--muted)}
+.split ul.ok{list-style:none;padding:0;margin:20px 0 0}
+.split ul.ok li{padding:7px 0 7px 32px;position:relative;color:#e3ebe5}
+.split ul.ok li::before{content:"";position:absolute;left:0;top:13px;width:18px;height:18px;border-radius:5px;background:var(--cream);box-shadow:inset 0 0 0 4px var(--cream),inset 0 0 0 9px var(--red)}
+.shot{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 70px rgba(0,0,0,.55)}
+.paper{background:#fff;border-radius:10px;padding:10px;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+.duo .paper:nth-child(2){transform:rotate(2deg) translateY(30px)}
+.phones{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;max-width:760px;margin:50px auto 0}
+.phones figure{margin:0}.phones figcaption{text-align:center;color:var(--muted);font-size:14px;margin-top:12px}
+@media(max-width:960px){.split,.split.rev{grid-template-columns:1fr;gap:36px}.split.rev .txt{order:0}}
+@media(max-width:600px){.phones{grid-template-columns:1fr 1fr}.phones figure:last-child{display:none}}
+
+/* FAQ */
+.faq{max-width:840px;margin:44px auto 0}
+.faq details{border-bottom:1px solid var(--line);padding:18px 4px}
+.faq summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:18px}
+.faq summary::after{content:"+";color:var(--gold);font-size:24px;line-height:1}.faq details[open] summary::after{content:"–"}
+.faq p{color:var(--muted);margin:10px 0 0}
+
+/* Abschluss & Footer */
+.final{text-align:center;padding:110px 0}
+.final .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:30px}
+footer{border-top:1px solid var(--line);padding:56px 0 34px;color:var(--muted);font-size:15px;background:#06170f}
+footer .cols{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px}
+footer h4{color:var(--text);margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:.08em}
+footer a{text-decoration:none}footer a:hover{color:var(--text)}
+footer .legal{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:40px;padding-top:20px;font-size:13.5px}
+@media(max-width:860px){footer .cols{grid-template-columns:1fr}}
+
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}.reveal.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.btn:hover{transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<nav class="top" id="nav"><div class="wrap">
+  <a class="logo" href="#top" aria-label="Schock-Turnier – nach oben"><img src="img/logo.webp" alt=""><span>Schock-Turnier</span></a>
+  <div class="links"><a href="#ablauf">Ablauf</a><a href="#funktionen">Funktionen</a><a href="#drucken">Drucken</a><a href="#online">Online</a><a href="#faq">Fragen</a></div>
+  <a class="btn primary" href="../">App öffnen</a>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap grid">
+  <div class="reveal">
+    <span class="eyebrow">⚀ Für Vereine, Kneipen &amp; Schützenfeste</span>
+    <h1>Euer Schock&shy;turnier. <span class="hl">Ohne Zettel&shy;chaos.</span></h1>
+    <p class="lead">Auslosen per Tipp, Ergebnisse vom Handy oder einfach den Zettel fotografieren. Die Rangliste läuft live auf dem Beamer, Stechen und Preisgeld rechnet die App – und am Ende druckt sie die Urkunden.</p>
+    <div class="cta"><a class="btn primary" href="../">Jetzt starten – ohne Anmeldung</a><a class="btn ghost" href="#ablauf">So funktioniert's</a></div>
+    <div class="chips"><span class="chip">🎲 Auslosung per Tipp</span><span class="chip">📷 Zettel per Foto lesen</span><span class="chip">📽 Beamer-Ansicht</span><span class="chip">⏱ Live-Prognose</span></div>
+  </div>
+  <div class="stack reveal">
+    <div class="browser"><div class="bar"><i></i><i></i><i></i></div><img src="img/desk_runde.webp" width="1600" height="1000" alt="Vorrunde mit sechs Tischen, Spielständen und Fortschritt je Tisch"></div>
+    <div class="phone"><img src="img/phone_runde.webp" width="700" height="1191" alt="Rundenansicht auf dem Handy mit Prognose für Rundenende und Turnierende"></div>
+  </div>
+</div>
+<div class="wrap"><div class="facts reveal">
+  <div class="fact"><strong>Sofort los</strong><span>Ohne Konto, ohne Installation – einfach im Browser öffnen.</span></div>
+  <div class="fact"><strong>Jedes Gerät</strong><span>Handy, Tablet, Laptop und Beamer – auch als App auf dem Home-Bildschirm.</span></div>
+  <div class="fact"><strong>Live</strong><span>Mit Konto sehen Leitung, Helfer und Zuschauer denselben Stand.</span></div>
+  <div class="fact"><strong>Auch offline</strong><span>Ohne Konto läuft alles auf dem Gerät – auch bei schlechtem WLAN.</span></div>
+</div></div>
+</header>
+
+<section id="ablauf" class="felt"><div class="wrap">
+  <div class="center reveal"><span class="eyebrow">Ablauf</span><h2>Vom Anmeldetisch <span class="hl">zur Siegerehrung.</span></h2>
+  <p class="lead">Vier Schritte – und die App führt euch durch jeden davon.</p></div>
+  <div class="steps reveal">
+    <div class="step"><h3>Anmelden &amp; auslosen</h3><p>Namen eintippen oder einfügen, Vorlage wählen, „Auslosung starten“. Die Lostrommel verteilt alle auf die Tische – auf Wunsch live auf dem Beamer.</p></div>
+    <div class="step"><h3>Spielen &amp; eintragen</h3><p>Pro Spiel antippen, wer die Hälften verloren hat. Oder am Ende den ganzen Zettel abfotografieren – die App liest ihn aus.</p></div>
+    <div class="step"><h3>Weiterkommen</h3><p>Wer weiterkommt, steht sofort fest. Bei Gleichstand fordert die App ein Stechen. Dann wird die nächste Runde ausgelost.</p></div>
+    <div class="step"><h3>Siegerehrung</h3><p>Podest auf dem Beamer, Schockkönig, Preisgeld je Platz und Urkunden zum Ausdrucken – fertig.</p></div>
+  </div>
+</div></section>
+
+<section id="funktionen"><div class="wrap">
+  <div class="center reveal"><span class="eyebrow">Funktionen</span><h2>Alles, was ein Turnier <span class="hl">wirklich braucht.</span></h2></div>
+  <div class="cards reveal">
+    <div class="card"><div class="ic">🏆</div><h3>Vier Vorlagen</h3><p>Mit einem Tipp startklar – und danach frei anpassbar.</p><ul><li>Kneipe klassisch</li><li>Punkte + K.-o. mit Extraleben</li><li>Schnell: Vorrunde + Finale</li><li>Nur Vorrunde</li></ul></div>
+    <div class="card"><div class="ic">🧮</div><h3>Drei Wertungen</h3><p>Verlorene Spiele (Hälften + Endkampf), Punkte 5/3/0 oder Platzierung je Hälfte – mit Ausgleich für kleinere Tische.</p></div>
+    <div class="card"><div class="ic">🧩</div><h3>Baukasten statt Schema F</h3><p>Vorrunde mit mehreren Spielrunden, Endrunde als Tische oder K.-o., Finale mit fester Spielzahl oder K.-o. – ihr bestimmt den Ablauf.</p></div>
+    <div class="card"><div class="ic">⚔️</div><h3>Stechen automatisch</h3><p>Gleichstand an der Weiterkommens-Grenze oder um einen Podestplatz? Die App merkt es und fragt nach dem Sieger des Stechens.</p></div>
+    <div class="card"><div class="ic">⚡</div><h3>Schockkönig</h3><p>„Schock aus“ und „aus der Natur“ mitzählen – für die Wertung oder nur für die Ehre.</p></div>
+    <div class="card"><div class="ic">💶</div><h3>Startgeld &amp; Preisgeld</h3><p>Bezahlt-Haken je Spieler, Einbehalt für Wirt oder Orga und die Aufteilung auf die Plätze – auf 50 Cent gerundet.</p></div>
+    <div class="card"><div class="ic">👥</div><h3>Nach- und Abmelden</h3><p>Wer später kommt oder früher geht, wird fair berücksichtigt – kleine Tische werden reihum verteilt.</p></div>
+    <div class="card"><div class="ic">⏱</div><h3>Rundenuhr &amp; Prognose</h3><p>Rundenuhr für alle sichtbar, dazu die Prognose: Wann ist die Runde fertig, wann das Turnier?</p></div>
+    <div class="card"><div class="ic">💾</div><h3>Sicher gespeichert</h3><p>Jeder Tipp wird sofort gespeichert. Zusätzlich lässt sich das Turnier als Text sichern und auf jedem Gerät wiederherstellen.</p></div>
+  </div>
+</div></section>
+
+<section class="felt"><div class="wrap split">
+  <div class="txt reveal"><span class="eyebrow">Beamer</span><h2>Die ganze Kneipe <span class="hl">schaut mit.</span></h2>
+    <p class="lead">Ein zweites Fenster auf den Beamer oder Fernseher – es aktualisiert sich von selbst. Tische, Zwischenstand und die nächsten Paarungen, bei vielen Tischen automatisch durchblätternd.</p>
+    <ul class="ok"><li>Lostrommel live: Name für Name an den Tisch</li><li>Tabelle mit „Top x kommen weiter“</li><li>Uhr, Rundenuhr und voraussichtliches Turnierende</li><li>Siegerehrung mit Podest und Schockkönig</li></ul></div>
+  <div class="reveal"><div class="shot"><img src="img/beamer.webp" width="1600" height="900" alt="Beamer-Ansicht mit allen Tischen und dem Zwischenstand"></div></div>
+</div></section>
+
+<section id="drucken"><div class="wrap split rev">
+  <div class="txt reveal"><span class="eyebrow">Drucken</span><h2>Papier, das <span class="hl">mitdenkt.</span></h2>
+    <p class="lead">Spielzettel mit den Namen jedes Tisches, Tischplan zum Aushängen, Blanko-Zettel zum Vorab-Drucken und Tischschilder zum Aufkleben oder Aufstellen – alles auf A4.</p>
+    <ul class="ok"><li>Zwei Zettel pro Blatt zum Durchschneiden</li><li>Blanko-Zettel mit eingedruckter Runde und Tischnummer</li><li>QR-Code auf jedem Zettel und Schild: Handy-Kamera drauf – der Tisch öffnet sich zum Eintragen</li><li>Urkunden und Ergebnisliste zum Schluss</li></ul></div>
+  <div class="duo reveal"><div class="paper"><img src="img/zettel.webp" width="1200" height="751" alt="Gedruckter Spielzettel mit Namen, Tischnummer und QR-Code"></div><div class="paper"><img src="img/schild.webp" width="1000" height="633" alt="Tischschild „Tisch 1“ mit Würfelbild und QR-Code"></div></div>
+</div></section>
+
+<section class="felt"><div class="wrap split">
+  <div class="txt reveal"><span class="eyebrow">Zettel lesen</span><h2>Foto machen. <span class="hl">Fertig.</span></h2>
+    <p class="lead">Wer lieber auf Papier spielt: Zettel am Ende abfotografieren. Die KI liest die Handschrift, die App erkennt den Tisch am QR-Code – auch zwei Zettel auf einem Foto.</p>
+    <ul class="ok"><li>Alles Gelesene erscheint zum Prüfen und Korrigieren</li><li>Leere Spalten auf Blanko-Zetteln werden ignoriert</li><li>Mehrere Fotos auf einmal, die App arbeitet sie nacheinander ab</li><li>Oder ohne Kamera: Zettel abtippen bzw. nur die Summen eintragen</li></ul>
+    <p style="font-size:14px">Zettel lesen gibt es in Online-Turnieren (mit Konto).</p></div>
+  <div class="reveal"><div class="shot"><img src="img/scan.webp" width="1200" height="703" alt="Gelesener Spielzettel zum Prüfen mit erkannten Namen und Ergebnissen"></div></div>
+</div></section>
+
+<section id="online"><div class="wrap split rev">
+  <div class="txt reveal"><span class="eyebrow">Online</span><h2>Mehrere Tische, <span class="hl">mehrere Helfer.</span></h2>
+    <p class="lead">Mit einem kostenlosen Konto liegt das Turnier online. Helfer tragen an ihren Tischen ein, die Turnierleitung behält den Überblick – alle Geräte zeigen denselben Stand.</p>
+    <ul class="ok"><li>Helfer per Link oder QR-Code einladen</li><li>Helfer tragen ein, losen aber nicht aus und ändern keine Einstellungen</li><li>Zuschauer-Link ohne Konto: Tische und Tabelle live auf dem eigenen Handy</li><li>Gleichzeitige Eingaben an verschiedenen Tischen werden zusammengeführt</li><li>Ein Konto auch für <a href="https://stebe242.github.io/stagepilot-app/website/">StagePilot</a> und <a href="https://stebe242.github.io/handwerkerpilot-app/website/">HandwerkerPilot</a></li></ul></div>
+  <div class="reveal"><div class="shot" style="max-width:520px;margin:0 auto"><img src="img/helfer_qr.webp" width="800" height="704" alt="Helfer einladen mit Link und QR-Code"></div></div>
+</div></section>
+
+<section class="felt"><div class="wrap">
+  <div class="center reveal"><span class="eyebrow">Unterwegs</span><h2>Gemacht für den <span class="hl">Tresen.</span></h2>
+  <p class="lead">Große Knöpfe, klare Schrift, zwei Designs: klassisch im Filz-Grün oder modern und dunkel.</p></div>
+  <div class="phones reveal">
+    <figure><div class="phone"><img src="img/phone_tisch.webp" width="700" height="1191" alt="Spiel eintragen: verlorene Hälften und Endkampf antippen"></div><figcaption>Spiel eintragen</figcaption></figure>
+    <figure><div class="phone"><img src="img/phone_runde.webp" width="700" height="1191" alt="Übersicht der Runde mit Prognose"></div><figcaption>Runde &amp; Prognose</figcaption></figure>
+    <figure><div class="phone"><img src="img/phone_rang.webp" width="700" height="1191" alt="Rangliste im modernen Design"></div><figcaption>Rangliste (Design „Modern“)</figcaption></figure>
+  </div>
+</div></section>
+
+<section><div class="wrap split">
+  <div class="txt reveal"><span class="eyebrow">Zum Schluss</span><h2>Ehre, <span class="hl">wem Ehre gebührt.</span></h2>
+    <p class="lead">Podest, Schockkönig, Preisgeld je Platz – und Urkunden mit Name, Platz und Ergebnis, fertig zum Unterschreiben.</p>
+    <ul class="ok"><li>Ergebnisliste mit allen Plätzen</li><li>Urkunden für die ersten drei oder für alle</li><li>Abschluss zurücknehmen, falls noch etwas korrigiert werden muss</li><li>„Neu starten, gleiche Spieler“ für das nächste Turnier</li></ul></div>
+  <div class="reveal"><div class="paper" style="max-width:440px;margin:0 auto;transform:rotate(-1.5deg)"><img src="img/urkunde.webp" width="900" height="1028" alt="Urkunde für den 1. Platz"></div></div>
+</div></section>
+
+<section id="faq" class="felt"><div class="wrap">
+  <div class="center reveal"><span class="eyebrow">Fragen</span><h2>Gut <span class="hl">zu wissen.</span></h2></div>
+  <div class="faq reveal">
+    <details><summary>Brauche ich ein Konto?</summary><p>Nein. Ohne Konto läuft das ganze Turnier auf einem Gerät – inklusive Beamer, Drucken und Urkunden. Ein Konto braucht ihr nur, wenn mehrere Geräte mitmachen sollen (Helfer, Zuschauer-Link) oder Zettel per Foto gelesen werden sollen.</p></details>
+    <details><summary>Muss ich etwas installieren?</summary><p>Nein, die App läuft im Browser. Auf dem iPhone lässt sie sich über „Teilen → Zum Home-Bildschirm“ wie eine App ablegen, auf Android und am PC über „App installieren“. Dann startet sie im Vollbild mit eigenem Symbol.</p></details>
+    <details><summary>Funktioniert das ohne Internet?</summary><p>Ohne Konto ja: Einmal geöffnet, läuft die App auch bei schlechtem oder fehlendem WLAN weiter. Online-Turniere mit Helfern und das Zettel-Lesen brauchen eine Verbindung.</p></details>
+    <details><summary>Wie viele Spieler und Tische gehen?</summary><p>Eine feste Grenze gibt es nicht. Tischgröße (3 bis 8 Spieler), Spiele pro Tisch und wer weiterkommt, stellt ihr selbst ein. Bei kleinen Tischen sorgt die App dafür, dass niemand benachteiligt wird.</p></details>
+    <details><summary>Was passiert bei Gleichstand?</summary><p>Steht an der Grenze zum Weiterkommen oder um einen Podestplatz ein Gleichstand, verlangt die App ein Stechen. Ihr würfelt es aus und tippt den Sieger an.</p></details>
+    <details><summary>Wie lange dauert ein Turnier?</summary><p>Das hängt vom Format ab. Die App schätzt es schon beim Einrichten und misst während des Turniers euer Tempo – im Zeitplan seht ihr, wann jede Runde voraussichtlich endet.</p></details>
+    <details><summary>Was ist mit meinen Daten?</summary><p>Ohne Konto bleibt alles auf eurem Gerät. Online-Turniere liegen auf einem Server in der EU; gespeichert werden Spielernamen und Ergebnisse. Fotos zum Zettel-Lesen werden nur zur Auswertung übertragen und von uns nicht gespeichert. Details in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p></details>
+  </div>
+</div></section>
+
+<section class="final"><div class="wrap reveal">
+  <h2>Gut Schock!</h2>
+  <p class="lead" style="margin:16px auto 0">Probiert es mit ein paar Namen aus – in zwei Minuten steht die erste Auslosung.</p>
+  <div class="cta"><a class="btn primary" href="../">App öffnen</a><a class="btn ghost" href="#funktionen">Funktionen ansehen</a></div>
+</div></section>
+
+<footer><div class="wrap">
+  <div class="cols">
+    <div><a href="#top" style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><img src="img/logo.webp" alt="" style="height:44px;width:44px;border-radius:10px"><strong style="font-family:var(--head);font-size:22px;text-transform:uppercase;color:var(--text)">Schock-Turnier</strong></a>
+      <p style="max-width:380px">Die App für Schock-Turniere im Verein, in der Kneipe und auf dem Schützenfest. Entwickelt in Düren.</p>
+      <p style="max-width:380px">Mehr Apps: <a href="https://stebe242.github.io/stagepilot-app/website/">StagePilot</a> für DJs &amp; Veranstaltungstechnik · <a href="https://stebe242.github.io/handwerkerpilot-app/website/">HandwerkerPilot</a> für Handwerksbetriebe</p></div>
+    <div><h4>App</h4><p><a href="#ablauf">Ablauf</a><br><a href="#funktionen">Funktionen</a><br><a href="#drucken">Drucken</a><br><a href="#online">Online &amp; Helfer</a><br><a href="../">App öffnen</a></p><h4 style="margin-top:20px">Rechtliches</h4><p><a href="#impressum">Impressum</a><br><a href="datenschutz.html">Datenschutzerklärung</a></p></div>
+    <div id="impressum"><h4>Impressum</h4><p>Angaben gemäß § 5 DDG:<br>Stephan Zander<br>Königspfad 13<br>52353 Düren<br>Telefon: <a href="tel:+4917683002702">0176 83002702</a><br>E-Mail: <a href="mailto:st.zander@gmx.de">st.zander@gmx.de</a></p></div>
+  </div>
+  <div class="legal"><span>© 2026 Stephan Zander · Schock-Turnier · <a href="datenschutz.html">Datenschutz</a></span><span>Diese Seite setzt keine Cookies und lädt keine externen Inhalte.</span></div>
+</div></footer>
+
+<script>
+const nav=document.getElementById('nav');const onScroll=()=>nav.classList.toggle('solid',scrollY>20);addEventListener('scroll',onScroll,{passive:true});onScroll();
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.reveal').forEach(el=>io.observe(el));}
+else document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in'));
+</script>
+</body>
+</html>

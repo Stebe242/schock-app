@@ -934,7 +934,7 @@ function vMenu(){const ri=S.rounds.length;return`<div class="rhead"><div><small>
  <button class="btn ghost" onclick="importData()">📥 Turnier wiederherstellen</button>
  ${S.players.length?`<button class="btn ghost" onclick="resetAll(true)">🔁 Neu starten, gleiche Spieler</button>`:''}
  <button class="btn ghost" onclick="resetAll(false)">🗑 Alles löschen</button></div>
- <p class="hint" style="color:var(--on);opacity:.75">Der Turnierstand wird automatisch in diesem Browser gespeichert${cloud.doc?' und live mit deinen anderen Geräten abgeglichen':''}. Als Backup: „Turnier sichern“.</p>`;}
+ <p class="hint" style="color:var(--on);opacity:.75">Der Turnierstand wird automatisch in diesem Browser gespeichert${cloud.doc?' und live mit deinen anderen Geräten abgeglichen':''}. Als Backup: „Turnier sichern“.</p>${siteLinks()}`;}
 function renderNav(){const n=document.getElementById('nav');const tabs=[['main',S.phase==='setup'?'⚙️':S.phase==='done'?'🏆':'🎲',S.phase==='setup'?'Anmeldung':S.phase==='done'?'Sieger':'Tische']];
  if(S.rounds.length&&S.phase!=='done')tabs.push(['rang','📊','Rangliste']);tabs.push(['beamer','📽','Beamer']);tabs.push(['menu','☰','Menü']);
  n.innerHTML=tabs.map(([k,i,l])=>`<button class="${ui.tab===k?'on':''}" onclick="setTab('${k}')"><i>${i}</i>${l}</button>`).join('');}
@@ -1209,7 +1209,7 @@ async function scanNext(){let it=ui.scanQ&&ui.scanQ.shift();if(!it)return;
  modal(`<h3>📷 Kein QR-Code erkannt</h3><p class="hint">Welcher Tisch ist auf dem Foto?${rest?` Danach ${rest===1?'kommt noch 1 Zettel':'kommen noch '+rest+' Zettel'}.`:''}</p><div class="chips" style="margin-top:10px">${r.tables.map(x=>`<button class="chip ${tableReady(r,x)?'won':''}" onclick="closeModal();ui.scanT='${x.id}';ui.scanMany=false;scanFile(ui.scanF)">${isFinR(r)?'Finaltisch':'Tisch '+x.no}</button>`).join('')}</div><div class="row"><button class="btn ghost sm" onclick="ui.scanQ=[];closeModal()">Abbrechen</button>${rest?'<button class="btn ghost sm" onclick="closeModal();scanNext()">Überspringen</button>':''}</div>`);}
 const qrTid=s=>{try{const u=new URL(s),q=u.searchParams;if(q.get('t')!==TID)return null;if(q.get('tisch'))return q.get('tisch');const nr=q.get('nr');if(!nr)return null;
  const r=q.get('r')?S.rounds[+q.get('r')-1]:cur();if(!r)return null;const t=nr==='F'?(isFinR(r)?r.tables[0]:null):r.tables.find(x=>String(x.no)===nr);return t?t.id:null;}catch(e){return null;}};
-let jsqrP=null;const loadJsQR=()=>jsqrP||(jsqrP=new Promise((ok,no)=>{if(window.jsQR)return ok();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=ok;s.onerror=()=>{jsqrP=null;no();};document.head.appendChild(s);}));
+let jsqrP=null;const loadJsQR=()=>jsqrP||(jsqrP=new Promise((ok,no)=>{if(window.jsQR)return ok();const s=document.createElement('script');s.src='vendor/jsQR.js';s.onload=ok;s.onerror=()=>{jsqrP=null;no();};document.head.appendChild(s);}));
 async function qrScan(file){const found=[];const add=id=>{if(id&&!found.includes(id))found.push(id);};
  try{const img=await loadImg(file),W=img.width,H=img.height;
   if('BarcodeDetector' in window){try{for(const x of await new BarcodeDetector({formats:['qr_code']}).detect(img))add(qrTid(x.rawValue));}catch(e){}if(found.length)return found;}
@@ -1501,6 +1501,8 @@ async function rpc(fn,args,anon){const tk=anon?null:await pfToken();if(!anon&&!t
  if(!r.ok)throw Object.assign(new Error(pfMsg(r.j,'Serverfehler '+r.status)),{code:r.status===403||(r.j&&r.j.code==='42501')?'denied':r.status});
  return r.j;}
 function pfLocal(v){pf.local=v;try{v?localStorage.setItem('schock-ohne-konto','1'):localStorage.removeItem('schock-ohne-konto');}catch(e){}render();}
+const SITE='https://stebe242.github.io/schock-app/website/';
+const siteLinks=()=>`<p class="hint c" style="color:var(--on);opacity:.8;margin-top:16px"><a href="${SITE}" target="_blank" rel="noopener" style="color:inherit">Über die App</a> · <a href="${SITE}datenschutz.html" target="_blank" rel="noopener" style="color:inherit">Datenschutz</a> · <a href="${SITE}#impressum" target="_blank" rel="noopener" style="color:inherit">Impressum</a></p>`;
 const pfHubOn=()=>!TID&&!VTOK&&!pf.local&&!ui.beamer;
 const isHelfer=()=>PF&&TID&&pf.rolle==='helfer';
 
@@ -1544,14 +1546,14 @@ function pfRenderHub(){document.body.classList.remove('beamer');document.body.cl
    ${pf.auth?`<label class="pfl">Dein Name (sehen die anderen)<input id="pfjn" maxlength="80"></label>${pf.err?`<p class="pferr">${esc(pf.err)}</p>`:''}<button class="btn" onclick="pfJoin()">Beitreten</button>`:'<p class="hint">Melde dich an oder leg ein kostenloses Konto an – danach trittst du direkt bei.</p>'+pfLoginForm()}`}</div>`;
   a.innerHTML=h;return;}
  if(!pf.auth){h+=`${pf.join?'':`<button class="btn ghost onfelt" style="width:100%;margin:0 0 12px" onclick="pfLocal(true)">Ohne Konto loslegen →</button>`}<div class="card"><h3>🔑 Anmelden</h3>${pfLoginForm()}</div>
-  <div class="card"><h3>Ohne Konto</h3><p class="hint">Alles läuft nur auf diesem Gerät, ohne Helfer, Zuschauer-Link und Zettel-Scannen.</p><button class="btn ghost" onclick="pfLocal(true)">Ohne Konto weiter</button></div>`;a.innerHTML=h;return;}
+  <div class="card"><h3>Ohne Konto</h3><p class="hint">Alles läuft nur auf diesem Gerät, ohne Helfer, Zuschauer-Link und Zettel-Scannen.</p><button class="btn ghost" onclick="pfLocal(true)">Ohne Konto weiter</button></div>${siteLinks()}`;a.innerHTML=h;return;}
  const loc=parse(localStorage.getItem('schock-turnier-v1'));
  h+=`<div class="rhead"><div><small>${esc(pf.auth.email)}</small><h2>Meine Turniere</h2></div></div>`;
  if(pf.err)h+=`<div class="card"><p class="pferr">${esc(pf.err)}</p><button class="btn sm ghost" onclick="pfLoad()">Nochmal versuchen</button></div>`;
  h+=`<div class="card">${pf.list===null?'<p class="hint">Lädt …</p>':!pf.list.length?'<p class="hint">Noch keine Turniere. Leg unten dein erstes an.</p>':`<div class="pflist">${pf.list.map(t=>`<div class="pfit"><a href="?t=${t.id}"><b>${esc(t.name)}</b><small>${t.rolle==='leitung'?'Turnierleitung':'Helfer'} · ${t.spieler} Spieler · ${t.phase==='done'?'beendet':t.phase==='play'?'läuft':'Anmeldung'} · ${new Date(t.updated_at).toLocaleDateString('de-DE')}</small></a>${t.rolle==='leitung'?`<button class="x" title="Löschen" onclick="pfDel('${t.id}',${esc(JSON.stringify(t.name))})">🗑</button>`:`<button class="x" title="Austreten" onclick="pfLeave('${t.id}')">↩︎</button>`}</div>`).join('')}</div>`}</div>
  <div class="card"><h3>➕ Neues Turnier</h3><label class="pfl">Name<input id="pfname" maxlength="120" placeholder="z. B. Schockturnier Echtz 2027"></label><button class="btn" onclick="pfNew(false)">Turnier anlegen</button>
  ${loc&&(loc.players.length||loc.rounds.length)?`<p class="hint" style="margin-top:10px">Auf diesem Gerät liegt noch „${esc(loc.name)}“ (${loc.players.length} Spieler) ohne Konto.</p><button class="btn ghost sm" onclick="pfNew(true)">⬆ Dieses Turnier ins Konto übernehmen</button>`:''}</div>
- <div class="row c"><button class="btn ghost sm onfelt" onclick="pfLocal(true)">Ohne Konto auf diesem Gerät</button><button class="btn ghost sm onfelt" onclick="pfLogout()">Abmelden</button></div>`;
+ <div class="row c"><button class="btn ghost sm onfelt" onclick="pfLocal(true)">Ohne Konto auf diesem Gerät</button><button class="btn ghost sm onfelt" onclick="pfLogout()">Abmelden</button></div>${siteLinks()}`;
  a.innerHTML=h;}
 
 /* Abgleich eines Online-Turniers: gleiche Schnittstelle wie der Claude-Sync (cloud.doc).
