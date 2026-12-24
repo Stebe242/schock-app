@@ -319,15 +319,22 @@ body.modern .pfit{background:rgba(255,255,255,.06)}
 .stage.off{opacity:.55}
 .sth{font-family:var(--head);font-weight:700;font-size:16px;margin-bottom:8px}
 .stage .seg{margin-bottom:8px}.stage .grid2{margin-top:4px}
-.swt{display:flex;align-items:center;gap:12px;width:100%;font:inherit;text-align:left;background:var(--cream);border:0;border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--ink);margin:4px 0 8px}
-.swt b{display:block;font-size:15px}.swt small{display:block;font-size:12px;color:var(--muted)}
-.swt .knob{flex:none;width:44px;height:26px;border-radius:99px;background:#bdb5a6;position:relative;transition:.2s}
-.swt .knob::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.swt.on .knob{background:var(--green)}.swt.on .knob::after{left:21px}
+.swt{display:flex;align-items:center;gap:10px;width:100%;font:inherit;text-align:left;background:var(--cream);border:1.5px solid transparent;border-radius:14px;padding:11px 12px 11px 14px;cursor:pointer;color:var(--ink);margin:4px 0 8px;transition:border-color .2s,background .2s}
+.swt .swl{flex:1;min-width:0}.swt b{display:block;font-size:15px}.swt small{display:block;font-size:12px;color:var(--muted)}
+.swt .swst{flex:none;font-size:13px;font-weight:700;color:var(--muted);min-width:26px;text-align:right}
+/* Schalter wie beim iPhone: grün + Knopf rechts = an, grau + Knopf links = aus */
+.swt .knob{flex:none;width:51px;height:31px;border-radius:99px;background:rgba(120,120,128,.32);position:relative;transition:background .25s;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.swt .knob::after{content:'';position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1);box-shadow:0 3px 8px rgba(0,0,0,.18),0 1px 1px rgba(0,0,0,.16)}
+.swt:active .knob::after{width:31px}.swt.on:active .knob::after{transform:translateX(16px)}
+body .swt.on .knob{background:#34c759;box-shadow:none}
+body .swt.on .knob::after{transform:translateX(20px)}
+body .swt.on .swst{color:#1f9d47}
+body .swt.on{border-color:rgba(52,199,89,.55)}
+body.modern .swt.on .swst,body.glas:not(.light) .swt.on .swst{color:#4ade80}
 .mini{display:flex;gap:4px}.mini button{flex:1;font:inherit;font-size:13px;font-weight:700;border:0;border-radius:8px;padding:9px 4px;background:#fff;color:var(--muted);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.12)}.mini button.on{background:var(--red);color:#fff}
 .skg{margin-top:8px;font-size:16px;color:var(--gold)}.bsk{font-size:3.4vh;color:var(--gold);margin:-1vh 0 2vh}
 body.modern .mini button{background:rgba(255,255,255,.08);color:var(--ink)}body.modern .mini button.on{background:var(--grad);color:#fff}
-body.modern .swt .knob{background:rgba(255,255,255,.2)}
+body.modern .swt:not(.on) .knob{background:rgba(255,255,255,.2)}
 
 /* ---------- Runden-Reiter & Prüf-Maske ---------- */
 .rtabs{display:flex;gap:6px;overflow-x:auto;margin:-4px 0 14px;padding-bottom:4px}
@@ -465,7 +472,7 @@ body.glas .bdots i.on{background:#b8e2ff}
 body.glas .pfit{background:rgba(255,255,255,.06)}
 body.glas .mini button{background:rgba(255,255,255,.08);color:var(--ink)}
 body.glas .mini button.on{background:var(--grad);color:#fff}
-body.glas .swt .knob{background:rgba(255,255,255,.2)}
+body.glas .swt:not(.on) .knob{background:rgba(255,255,255,.2)}
 body.glas .sdt select,body.glas .pick{background:#142033;color:var(--ink)}
 body.glas .rtab.on{background:#b8e2ff;color:#111}
 /* ================= MODERN-DESIGN ================= */
@@ -567,7 +574,7 @@ body.glas.light .sdt select,body.glas.light .pick,body.glas.light select{backgro
 body.glas.light .num-in button,body.glas.light .mini button{background:rgba(255,255,255,.8);color:#0a7ea4}
 body.glas.light .num-in button.btn{background:transparent;color:#0a7ea4}
 body.glas.light .mini button.on{color:#fff}
-body.glas.light .swt .knob{background:rgba(15,40,70,.15)}
+body.glas.light .swt:not(.on) .knob{background:rgba(15,40,70,.15)}
 body.glas.light .seg button.on{background:rgba(10,126,164,.12);box-shadow:inset 0 0 0 1px rgba(10,126,164,.5)}body.glas.light .seg button.on b{color:#0a5d7a}
 body.glas.light .tl li.adv,body.glas.light .brow.adv,body.glas.light .stand tr.adv td,body.glas.light .rank tr.alive td{color:#13784a}
 body.glas.light .loser{color:#b42318}body.glas.light .bon{color:#a16207}
@@ -739,7 +746,7 @@ function preset(k){if(S.rounds.length)return;const s=S.settings;
  if(k==='schnell')Object.assign(s,{wert:'verl',tableSize:4,vorDurch:2,games:4,vorCut:'gesamt',vorAdv:5,tieExpand:false,end:false,fin:true,finF:'ko'});
  render();toast('Vorlage übernommen – du kannst alles noch anpassen');}
 function toneSeg(){const c=toneChoice();return`<div class="lbl" style="margin-top:10px">Hell oder dunkel <span style="text-transform:none;font-weight:500">– nur dieses Gerät</span></div><div class="seg">${[['auto','Automatisch','wie das Handy'],['hell','Hell','Tageslicht'],['dunkel','Dunkel','abends, Beamer']].map(([k,l,s])=>`<button class="${c===k?'on':''}" onclick="setTone('${k}')"><b>${l}</b><small>${s}</small></button>`).join('')}</div>`;}
-function sw(on,fn,label,sub){return`<button class="swt ${on?'on':''}" onclick="${fn}" role="switch" aria-checked="${on}"><span class="knob"></span><span><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span></button>`;}
+function sw(on,fn,label,sub){return`<button class="swt ${on?'on':''}" onclick="${fn}" role="switch" aria-checked="${on}"><span class="swl"><b>${label}</b>${sub?`<small>${sub}</small>`:''}</span><span class="swst">${on?'An':'Aus'}</span><span class="knob" aria-hidden="true"></span></button>`;}
 function segC(k,opts){return`<div class="seg ${opts.length===3?'seg3':''}">${opts.map(([v,a,b])=>`<button class="${S.settings[k]===v?'on':''}" onclick="cfg('${k}','${v}')"><b>${a}</b>${b?`<small>${b}</small>`:''}</button>`).join('')}</div>`;}
 function setupCfg(){const s=S.settings,pts=isPts(),W1=pts?'Hälften':'Spiele';
  return`<div class="lbl">Vorlagen</div><div class="chips">${[['kneipe','🍺 Kneipe klassisch'],['drover','🏆 Punkte + K.-o.'],['schnell','⚡ Schnell: Vorrunde + Finale'],['liga','📋 Nur Vorrunde']].map(([k,l])=>`<button class="chip" onclick="preset('${k}')">${l}</button>`).join('')}</div>
