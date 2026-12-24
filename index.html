@@ -1078,6 +1078,7 @@ function vMenu(){const ri=S.rounds.length;return`<div class="rhead"><div><small>
  <button class="btn ghost" onclick="importData()">📥 Turnier wiederherstellen</button>
  ${S.players.length?`<button class="btn ghost" onclick="resetAll(true)">🔁 Neu starten, gleiche Spieler</button>`:''}
  <button class="btn ghost" onclick="resetAll(false)">🗑 Alles löschen</button></div>
+ ${PF&&pf.auth?`<div class="card"><h3 style="margin-bottom:6px">👤 Konto</h3><p class="hint" style="margin:0 0 10px">Angemeldet als <b>${esc(pf.auth.email||'')}</b></p><button class="btn ghost" onclick="pfLogoutAsk()">Abmelden</button></div>`:''}
  <p class="hint" style="color:var(--on);opacity:.75">Der Turnierstand wird automatisch in diesem Browser gespeichert${cloud.doc?' und live mit deinen anderen Geräten abgeglichen':''}. Als Backup: „Turnier sichern“.</p>${siteLinks()}`;}
 function renderNav(){const n=document.getElementById('nav');const tabs=[['main',S.phase==='setup'?'⚙️':S.phase==='done'?'🏆':'🎲',S.phase==='setup'?'Anmeldung':S.phase==='done'?'Sieger':'Tische']];
  if(S.rounds.length&&S.phase!=='done')tabs.push(['rang','📊','Rangliste']);tabs.push(['beamer','📽','Beamer']);tabs.push(['menu','☰','Menü']);
@@ -1665,6 +1666,7 @@ async function pfLogin(f,neu){const email=f.email.value.trim(),pw=f.pw.value;pf.
   const s=r.j.access_token?r.j:r.j.session;if(!s||!s.access_token)throw new Error('Konto angelegt – bitte jetzt anmelden.');
   pfSession(s);pf.busy=false;const nx=QS.get('next');if(nx&&/^\?t=[0-9a-f-]{36}(&(tisch|nr|r)=\w+){0,3}$/.test(nx)){location.href=location.pathname+nx;return;}if(pf.join){render();const i=document.getElementById('pfjn');if(i)i.focus();return;}await pfLoad();}
  catch(e){pf.busy=false;pf.err=/invalid login/i.test(e.message)?'E-Mail oder Passwort stimmt nicht.':/already registered/i.test(e.message)?'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.':e.message;render();}}
+function pfLogoutAsk(){confirmBox('Von diesem Gerät abmelden? Online-Turniere bleiben auf dem Server und sind nach dem nächsten Anmelden wieder da.','Abmelden',async()=>{for(let i=0;i<20&&cloud.pushing;i++)await new Promise(r=>setTimeout(r,250));pfLogout();});}
 async function pfLogout(){try{await pfRaw('/auth/v1/logout',{token:pf.auth&&pf.auth.at});}catch(e){}pfSaveAuth(null);pf.list=null;location.href=location.pathname;}
 async function pfLoad(){pf.err='';try{pf.list=await rpc('schock_liste');}catch(e){if(e.code==='auth'){pf.list=null;}else pf.err=e.message;}render();}
 async function pfNew(upload){const name=(document.getElementById('pfname')||{}).value||'';
